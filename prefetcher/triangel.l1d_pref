@@ -1,0 +1,171 @@
+#include "cache.h"
+
+// A compact, PC-local temporal prefetcher inspired by Triage/Triangel.
+// It deliberately reports trigger (metadata) reuse separately from the
+// useful prefetches those triggers produce.
+namespace {
+constexpr uint32_t TRAINING_ENTRIES = 1024;
+constexpr uint32_t METADATA_SETS = 512;
+constexpr uint32_t METADATA_WAYS = 4;
+constexpr uint32_t PENDING_ENTRIES = 2048;
+
+struct TrainingEntry {
+    uint64_t pc_tag;
+    uint64_t previous_line;
+    bool valid;
+};
+
+struct MetadataEntry {
+    uint64_t trigger;
+    uint64_t target;
+    uint64_t last_touch;
+    uint8_t utility; // Saturating usefulness score used at replacement.
+    bool valid;
+};
+
+struct PendingEntry {
+    uint64_t target;
+    uint16_t metadata_set;
+    uint8_t metadata_way;
+    bool valid;
+};
+
+struct Stats {
+    uint64_t metadata_lookups;
+    uint64_t metadata_hits;
+    uint64_t prefetch_accepted;
+    uint64_t useful_prefetches;
+    bool roi_started;
+};
+
+TrainingEntry training[NUM_CPUS][TRAINING_ENTRIES];
+MetadataEntry metadata[NUM_CPUS][METADATA_SETS][METADATA_WAYS];
+PendingEntry pending[NUM_CPUS][PENDING_ENTRIES];
+Stats stats[NUM_CPUS];
+uint64_t timestamp[NUM_CPUS];
+
+uint32_t metadata_set(uint64_t line) { return line % METADATA_SETS; }
+uint32_t pending_index(uint64_t line) { return line % PENDING_ENTRIES; }
+
+void reset_roi_stats(uint32_t cpu)
+{
+    stats[cpu].metadata_lookups = 0;
+    stats[cpu].metadata_hits = 0;
+    stats[cpu].prefetch_accepted = 0;
+    stats[cpu].useful_prefetches = 0;
+    stats[cpu].roi_started = true;
+
+    // Do not credit a prefetch issued during warmup to the measured ROI.
+    for (uint32_t i = 0; i < PENDING_ENTRIES; ++i)
+        pending[cpu][i].valid = false;
+}
+
+void record_useful_prefetch(uint32_t cpu, uint64_t line)
+{
+    PendingEntry& p = pending[cpu][pending_index(line)];
+    if (!p.valid || p.target != line)
+        return;
+
+    MetadataEntry& entry = metadata[cpu][p.metadata_set][p.metadata_way];
+    if (entry.valid && entry.target == line && entry.utility < 3)
+        entry.utility++;
+    stats[cpu].useful_prefetches++;
+    p.valid = false; // Count one demand use per issued prefetch.
+}
+
+void train(uint32_t cpu, uint64_t ip, uint64_t line)
+{
+    TrainingEntry& t = training[cpu][ip % TRAINING_ENTRIES];
+    if (t.valid && t.pc_tag == ip && t.previous_line != line) {
+        const uint32_t set = metadata_set(t.previous_line);
+        MetadataEntry* victim = &metadata[cpu][set][0];
+        for (uint32_t way = 0; way < METADATA_WAYS; ++way) {
+            MetadataEntry& candidate = metadata[cpu][set][way];
+            if (candidate.valid && candidate.trigger == t.previous_line) {
+                candidate.target = line;
+                candidate.last_touch = ++timestamp[cpu];
+                t.previous_line = line;
+                return;
+            }
+            // Prefer invalid entries, then low-utility and old correlations.
+            if (!candidate.valid ||
+                (candidate.utility < victim->utility) ||
+                (candidate.utility == victim->utility && candidate.last_touch < victim->last_touch))
+                victim = &candidate;
+        }
+        *victim = MetadataEntry{t.previous_line, line, ++timestamp[cpu], 0, true};
+    }
+    t = TrainingEntry{ip, line, true};
+}
+}
+
+void CACHE::l1d_prefetcher_initialize()
+{
+    cout << "CPU " << cpu << " L1D Triangel-style temporal prefetcher" << endl;
+}
+
+void CACHE::l1d_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache_hit,
+                                    uint8_t prefetch_hit, uint8_t type)
+{
+    if (type != LOAD)
+        return;
+
+    // Warmup trains the tables, but ROI reports describe simulation only.
+    if (warmup_complete[cpu] && !stats[cpu].roi_started)
+        reset_roi_stats(cpu);
+
+    const uint64_t line = addr >> LOG2_BLOCK_SIZE;
+    if (prefetch_hit)
+        record_useful_prefetch(cpu, line);
+
+    const uint32_t set = metadata_set(line);
+    MetadataEntry* match = nullptr;
+    for (uint32_t way = 0; way < METADATA_WAYS; ++way) {
+        MetadataEntry& entry = metadata[cpu][set][way];
+        if (entry.valid && entry.trigger == line) {
+            match = &entry;
+            break;
+        }
+    }
+
+    if (warmup_complete[cpu])
+        stats[cpu].metadata_lookups++;
+    if (match != nullptr) {
+        match->last_touch = ++timestamp[cpu];
+        if (warmup_complete[cpu])
+            stats[cpu].metadata_hits++;
+
+        const uint64_t target_addr = match->target << LOG2_BLOCK_SIZE;
+        if (match->target != line && prefetch_line(ip, addr, target_addr, FILL_L1, 0)) {
+            PendingEntry& p = pending[cpu][pending_index(match->target)];
+            const uint32_t way = static_cast<uint32_t>(match - metadata[cpu][set]);
+            p = PendingEntry{match->target, static_cast<uint16_t>(set), static_cast<uint8_t>(way), true};
+            if (warmup_complete[cpu])
+                stats[cpu].prefetch_accepted++;
+        }
+    }
+
+    train(cpu, ip, line);
+}
+
+void CACHE::l1d_prefetcher_cache_fill(uint64_t addr, uint32_t set, uint32_t way,
+                                      uint8_t prefetch, uint64_t evicted_addr, uint32_t metadata_in)
+{
+}
+
+void CACHE::l1d_prefetcher_final_stats()
+{
+    const Stats& s = stats[cpu];
+    const double hit_rate = s.metadata_lookups ? 100.0 * s.metadata_hits / s.metadata_lookups : 0.0;
+    const double utility = s.metadata_hits ? 100.0 * s.useful_prefetches / s.metadata_hits : 0.0;
+
+    cout << "CPU " << cpu << " L1D Triangel metadata utility" << endl;
+    cout << "  METADATA_LOOKUPS: " << s.metadata_lookups
+         << "  METADATA_HITS: " << s.metadata_hits
+         << "  HIT_RATE: " << hit_rate << "%" << endl;
+    cout << "  PREFETCH_ACCEPTED: " << s.prefetch_accepted
+         << "  USEFUL_PREFETCHES: " << s.useful_prefetches
+         << "  UTILITY_PER_METADATA_HIT: " << utility << "%" << endl;
+    cout << "  HIT_UTILITY_GAP: " << (hit_rate - utility)
+         << " percentage_points" << endl;
+}
