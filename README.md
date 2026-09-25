@@ -154,4 +154,33 @@ hits that resulted in a later demand hit on the prefetched L1D line. The
 reported `HIT_UTILITY_GAP` (in percentage points) is the requested difference.
 All three counters exclude warmup; training state is retained through warmup.
 
+## LLC Triangel: hit-vs-utility mismatch measurement (Stage 1)
+
+`triangel.llc_pref` is a Triangel-style LLC temporal prefetcher: a
+256-set x 16-way trigger->target correlation table with **SRRIP** metadata
+replacement (matching the policy Triangel's own paper settled on), trained
+on the LLC *miss* sequence, keyed per-PC. Unlike `triangel.l1d_pref`, it
+tracks each metadata entry's lifetime **hit_count** against the **downstream
+useful-prefetch count** it actually produced, and logs that pair to
+`triangel_joint_dist.csv` whenever an entry is evicted (or at end of
+simulation for any still resident). This is the data behind the ACA
+project's Stage 1 "quantify the mismatch" measurement.
+
+Build and run it with:
+```
+./build_champsim.sh bimodal no no no triangel lru 1
+./run_champsim.sh bimodal-no-no-no-triangel-lru-1core 1 10 <trace>.champsimtrace.xz
+mv triangel_joint_dist.csv results_10M/joint_dist/<trace>.csv
+```
+(warmup is excluded from all counters, but training state carries through it,
+same convention as `triangel.l1d_pref`).
+
+Then plot the joint distribution across every CSV in a directory with:
+```
+python3 scripts/plot_hit_utility.py [csv_dir] [out_dir]
+```
+This needs `matplotlib`/`numpy`/`pandas`; on this machine those are only
+installed under Homebrew's `python3.13` (`/opt/homebrew/bin/python3.13`), not
+the default `python3`.
+
 Good luck and be a champion! <br>

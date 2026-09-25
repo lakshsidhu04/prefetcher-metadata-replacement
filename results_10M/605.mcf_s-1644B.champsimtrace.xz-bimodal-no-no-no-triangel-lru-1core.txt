@@ -1,0 +1,78 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Warmup Instructions: 1000000
+Simulation Instructions: 10000000
+Number of CPUs: 1
+LLC sets: 2048
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/605.mcf_s-1644B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+LLC Triangel-style temporal prefetcher: 256 sets, 16 ways, SRRIP metadata replacement
+
+Warmup complete CPU 0 instructions: 1000001 cycles: 713381 (Simulation time: 0 hr 0 min 2 sec) 
+
+Heartbeat CPU 0 instructions: 10000003 cycles: 61064410 heartbeat IPC: 0.163762 cumulative IPC: 0.149128 (Simulation time: 0 hr 0 min 25 sec) 
+Finished CPU 0 instructions: 10000000 cycles: 66724822 cumulative IPC: 0.149869 (Simulation time: 0 hr 0 min 28 sec) 
+
+ChampSim completed all CPUs
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 0.149869 instructions: 10000000 cycles: 66724822
+L1D TOTAL     ACCESS:    5002720  HIT:    4115294  MISS:     887426
+L1D LOAD      ACCESS:    3030775  HIT:    2580639  MISS:     450136
+L1D RFO       ACCESS:    1971945  HIT:    1534655  MISS:     437290
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 258.605 cycles
+L1I TOTAL     ACCESS:    1915109  HIT:    1915109  MISS:          0
+L1I LOAD      ACCESS:    1915109  HIT:    1915109  MISS:          0
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: nan cycles
+L2C TOTAL     ACCESS:    1774821  HIT:     974342  MISS:     800479
+L2C LOAD      ACCESS:     450105  HIT:      86127  MISS:     363978
+L2C RFO       ACCESS:     437290  HIT:        894  MISS:     436396
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     887426  HIT:     887321  MISS:        105
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 262.397 cycles
+LLC TOTAL     ACCESS:    1602059  HIT:     871935  MISS:     730124
+LLC LOAD      ACCESS:     363970  HIT:      63165  MISS:     300805
+LLC RFO       ACCESS:     436396  HIT:       8745  MISS:     427651
+LLC PREFETCH  ACCESS:       1307  HIT:       1286  MISS:         21
+LLC WRITEBACK ACCESS:     800386  HIT:     798739  MISS:       1647
+LLC PREFETCH  REQUESTED:       7619  ISSUED:       1311  USEFUL:         13  USELESS:          9
+LLC AVERAGE MISS LATENCY: 240.609 cycles
+Major fault: 0 Minor fault: 102487
+LLC Triangel metadata utility
+  METADATA_LOOKUPS: 363970  METADATA_HITS: 7619  HIT_RATE: 2.0933%
+  PREFETCHES_ISSUED: 1311  USEFUL_PREFETCHES: 13  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 0.170626%
+  HIT_UTILITY_GAP: 1.92268 percentage_points
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:      21710  ROW_BUFFER_MISS:     706680
+ DBUS_CONGESTED:     730837
+ WQ ROW_BUFFER_HIT:     176310  ROW_BUFFER_MISS:     553325  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 6
+
+CPU 0 Branch Prediction Accuracy: 95.2101% MPKI: 5.9528 Average ROB Occupancy at Mispredict: 102.728
+
+Branch types
+NOT_BRANCH: 8757212 87.5721%
+BRANCH_DIRECT_JUMP: 149553 1.49553%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 655939 6.55939%
+BRANCH_DIRECT_CALL: 218646 2.18646%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 218646 2.18646%
+BRANCH_OTHER: 0 0%
+

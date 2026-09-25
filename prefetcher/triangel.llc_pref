@@ -1,0 +1,246 @@
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <unordered_map>
+#include <utility>
+#include "cache.h"
+
+// Triangel-style LLC temporal prefetcher: a compact trigger->target
+// correlation table with SRRIP metadata replacement, instrumented to record
+// each metadata entry's lifetime hit count against the *downstream* useful
+// prefetch count it actually produced. That per-entry (hit_count,
+// utility_count) pair, dumped to triangel_joint_dist.csv on eviction, is the
+// joint-distribution data for the ACA project's Stage 1 mismatch measurement.
+namespace {
+
+constexpr uint32_t NUM_SETS = 256;
+constexpr uint32_t NUM_WAYS = 16;
+constexpr uint32_t MAX_RRPV = 3; // SRRIP default max RRPV
+
+struct MetadataEntry {
+    bool valid = false;
+    uint64_t trigger_addr = 0;
+    uint64_t target_addr = 0;
+    uint32_t rrpv = MAX_RRPV;
+
+    uint32_t entry_id = 0;
+    uint64_t hit_count = 0;
+    uint64_t utility_count = 0;
+};
+
+struct Stats {
+    uint64_t metadata_lookups = 0;
+    uint64_t metadata_hits = 0;
+    uint64_t prefetches_issued = 0;
+    uint64_t useful_prefetches = 0;
+    uint64_t orphaned_hits = 0; // hit on a prefetched line whose owning entry was since evicted
+};
+
+MetadataEntry metadata_table[NUM_SETS][NUM_WAYS];
+Stats g_stats;
+uint32_t g_next_entry_id = 1;
+
+// Per-PC "last miss line" register (mirrors the L1D version's TrainingEntry
+// table): correlates "whatever LLC miss followed a miss at this PC last
+// time". A single global register would interleave unrelated miss streams
+// from different call sites into meaningless trigger->target noise; keying
+// by PC is the standard, minimal way temporal prefetchers avoid that.
+//
+// Trained on the *miss* sequence only (mirroring Triage/Triangel and every
+// other address-correlating temporal prefetcher): an address that already
+// hits in the LLC doesn't need a prefetch, so learning "hit A -> hit B"
+// adjacencies just teaches the table to re-request lines that are already
+// resident, which can never register as useful.
+constexpr uint32_t TRAINING_ENTRIES = 1024;
+struct TrainingEntry {
+    uint64_t pc = 0;
+    uint64_t last_miss_line = 0;
+    bool valid = false;
+};
+TrainingEntry training_table[TRAINING_ENTRIES];
+
+// entry_id -> (set, way) of its current physical slot. The table isn't
+// addressable by entry_id directly, and a linear scan per demand hit would
+// be far too slow, so this side-table gives O(1) attribution instead.
+std::unordered_map<uint32_t, std::pair<uint16_t, uint8_t>> entry_location;
+
+// resident line address -> entry_id of the metadata entry whose prefetch
+// filled it. Populated at cache-fill time (not issue time), so a prefetch
+// that's issued but never actually completes a fill is never credited.
+std::unordered_map<uint64_t, uint32_t> line_to_entry_id;
+
+uint32_t get_set_index(uint64_t line_addr) { return line_addr % NUM_SETS; }
+
+void log_metadata_eviction(uint32_t entry_id, uint64_t hits, uint64_t utility)
+{
+    static std::ofstream csv_file("triangel_joint_dist.csv", std::ios::app);
+    if (csv_file.is_open())
+        csv_file << entry_id << "," << hits << "," << utility << "\n";
+}
+
+uint32_t find_srrip_victim(uint32_t set)
+{
+    while (true) {
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (!metadata_table[set][way].valid || metadata_table[set][way].rrpv == MAX_RRPV)
+                return way;
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].rrpv < MAX_RRPV)
+                metadata_table[set][way].rrpv++;
+    }
+}
+
+// Finds (or allocates, evicting via SRRIP) the entry for a given trigger
+// address and returns its (set, way). `roi` gates whether an evicted
+// entry's lifetime stats get logged (warmup evictions are not ROI data).
+std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, bool roi)
+{
+    const uint32_t set = get_set_index(trigger_addr);
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == trigger_addr)
+            return {set, way};
+
+    const uint32_t way = find_srrip_victim(set);
+    MetadataEntry& victim = metadata_table[set][way];
+    if (victim.valid) {
+        if (roi)
+            log_metadata_eviction(victim.entry_id, victim.hit_count, victim.utility_count);
+        entry_location.erase(victim.entry_id);
+    }
+
+    victim = MetadataEntry{};
+    victim.valid = true;
+    victim.trigger_addr = trigger_addr;
+    victim.rrpv = MAX_RRPV - 1;
+    victim.entry_id = g_next_entry_id++;
+    entry_location[victim.entry_id] = {static_cast<uint16_t>(set), static_cast<uint8_t>(way)};
+    return {set, way};
+}
+
+} // namespace
+
+void CACHE::llc_prefetcher_initialize()
+{
+    cout << "LLC Triangel-style temporal prefetcher: " << NUM_SETS << " sets, "
+         << NUM_WAYS << " ways, SRRIP metadata replacement" << endl;
+
+    std::ofstream csv_file("triangel_joint_dist.csv", std::ios::trunc);
+    if (csv_file.is_open())
+        csv_file << "entry_id,hit_count,utility_count\n";
+}
+
+uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache_hit,
+                                        uint8_t type, uint32_t metadata_in)
+{
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    const bool roi = warmup_complete[cpu];
+
+    // Utility attribution: this demand access may be consuming a line that a
+    // metadata entry's prefetch previously filled (see cache_fill() below).
+    if (cache_hit) {
+        auto pending = line_to_entry_id.find(line_addr);
+        if (pending != line_to_entry_id.end()) {
+            const uint32_t owner_id = pending->second;
+            bool credited = false;
+            auto loc = entry_location.find(owner_id);
+            if (loc != entry_location.end()) {
+                MetadataEntry& owner = metadata_table[loc->second.first][loc->second.second];
+                if (owner.valid && owner.entry_id == owner_id) {
+                    if (roi) {
+                        owner.utility_count++;
+                        g_stats.useful_prefetches++;
+                    }
+                    credited = true;
+                }
+            }
+            if (!credited && roi)
+                g_stats.orphaned_hits++;
+            line_to_entry_id.erase(pending);
+        }
+    }
+
+    // Training: correlate the previous LLC miss *at this PC* with this one,
+    // only when this access is itself a miss (see training_table's comment).
+    if (!cache_hit) {
+        TrainingEntry& t = training_table[ip % TRAINING_ENTRIES];
+        if (t.valid && t.pc == ip && t.last_miss_line != line_addr) {
+            auto loc = find_or_allocate(t.last_miss_line, roi);
+            metadata_table[loc.first][loc.second].target_addr = line_addr;
+        }
+        t.pc = ip;
+        t.last_miss_line = line_addr;
+        t.valid = true;
+    }
+
+    // Prediction: does the current line have a learned successor?
+    if (roi)
+        g_stats.metadata_lookups++;
+
+    const uint32_t set = get_set_index(line_addr);
+    int hit_way = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == line_addr) {
+            hit_way = static_cast<int>(way);
+            break;
+        }
+    }
+
+    if (hit_way != -1) {
+        MetadataEntry& entry = metadata_table[set][hit_way];
+        entry.rrpv = 0; // SRRIP promotion on hit
+        if (roi) {
+            g_stats.metadata_hits++;
+            entry.hit_count++;
+        }
+
+        if (entry.target_addr != 0 && entry.target_addr != line_addr) {
+            const uint64_t pf_addr = entry.target_addr << LOG2_BLOCK_SIZE;
+            if (prefetch_line(ip, addr, pf_addr, FILL_LLC, entry.entry_id) && roi)
+                g_stats.prefetches_issued++;
+        }
+    }
+
+    return metadata_in;
+}
+
+uint32_t CACHE::llc_prefetcher_cache_fill(uint64_t addr, uint32_t set, uint32_t way,
+                                           uint8_t prefetch, uint64_t evicted_addr,
+                                           uint32_t metadata_in)
+{
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    const uint64_t evicted_line = evicted_addr >> LOG2_BLOCK_SIZE;
+
+    // A different line now occupies this frame; any pending utility credit
+    // for the address that used to be here is now unreachable.
+    line_to_entry_id.erase(evicted_line);
+
+    if (prefetch)
+        line_to_entry_id[line_addr] = metadata_in;
+
+    return metadata_in;
+}
+
+void CACHE::llc_prefetcher_final_stats()
+{
+    for (uint32_t set = 0; set < NUM_SETS; ++set)
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].valid)
+                log_metadata_eviction(metadata_table[set][way].entry_id,
+                                       metadata_table[set][way].hit_count,
+                                       metadata_table[set][way].utility_count);
+
+    const double hit_rate = g_stats.metadata_lookups
+        ? 100.0 * g_stats.metadata_hits / g_stats.metadata_lookups : 0.0;
+    const double utility = g_stats.metadata_hits
+        ? 100.0 * g_stats.useful_prefetches / g_stats.metadata_hits : 0.0;
+
+    cout << "LLC Triangel metadata utility" << endl;
+    cout << "  METADATA_LOOKUPS: " << g_stats.metadata_lookups
+         << "  METADATA_HITS: " << g_stats.metadata_hits
+         << "  HIT_RATE: " << hit_rate << "%" << endl;
+    cout << "  PREFETCHES_ISSUED: " << g_stats.prefetches_issued
+         << "  USEFUL_PREFETCHES: " << g_stats.useful_prefetches
+         << "  ORPHANED_HITS: " << g_stats.orphaned_hits
+         << "  UTILITY_PER_METADATA_HIT: " << utility << "%" << endl;
+    cout << "  HIT_UTILITY_GAP: " << (hit_rate - utility) << " percentage_points" << endl;
+}
