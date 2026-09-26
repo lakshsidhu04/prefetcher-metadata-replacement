@@ -12,10 +12,10 @@ CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/623.xalancbmk_s-700B.champ
 CPU 0 Bimodal branch predictor
 LLC Triangel-style temporal prefetcher: 256 sets, 16 ways, SRRIP metadata replacement
 
-Warmup complete CPU 0 instructions: 1000001 cycles: 518007 (Simulation time: 0 hr 0 min 2 sec) 
+Warmup complete CPU 0 instructions: 1000001 cycles: 518007 (Simulation time: 0 hr 0 min 1 sec) 
 
-Heartbeat CPU 0 instructions: 10000002 cycles: 14165318 heartbeat IPC: 0.70595 cumulative IPC: 0.659471 (Simulation time: 0 hr 0 min 11 sec) 
-Finished CPU 0 instructions: 10000002 cycles: 14764016 cumulative IPC: 0.677323 (Simulation time: 0 hr 0 min 12 sec) 
+Heartbeat CPU 0 instructions: 10000002 cycles: 14165318 heartbeat IPC: 0.70595 cumulative IPC: 0.659471 (Simulation time: 0 hr 0 min 10 sec) 
+Finished CPU 0 instructions: 10000002 cycles: 14764016 cumulative IPC: 0.677323 (Simulation time: 0 hr 0 min 11 sec) 
 
 ChampSim completed all CPUs
 
@@ -43,18 +43,18 @@ L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
 L2C WRITEBACK ACCESS:      20761  HIT:      20761  MISS:          0
 L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
 L2C AVERAGE MISS LATENCY: 115.489 cycles
-LLC TOTAL     ACCESS:      34335  HIT:      19552  MISS:      14783
+LLC TOTAL     ACCESS:      34400  HIT:      19617  MISS:      14783
 LLC LOAD      ACCESS:       9247  HIT:       6148  MISS:       3099
 LLC RFO       ACCESS:      11797  HIT:        114  MISS:      11683
-LLC PREFETCH  ACCESS:        701  HIT:        701  MISS:          0
+LLC PREFETCH  ACCESS:        766  HIT:        766  MISS:          0
 LLC WRITEBACK ACCESS:      12590  HIT:      12589  MISS:          1
-LLC PREFETCH  REQUESTED:       4195  ISSUED:        701  USEFUL:          0  USELESS:          0
+LLC PREFETCH  REQUESTED:       4476  ISSUED:        766  USEFUL:          0  USELESS:          0
 LLC AVERAGE MISS LATENCY: 119.979 cycles
 Major fault: 0 Minor fault: 2374
 LLC Triangel metadata utility
-  METADATA_LOOKUPS: 9247  METADATA_HITS: 4195  HIT_RATE: 45.3661%
-  PREFETCHES_ISSUED: 701  USEFUL_PREFETCHES: 0  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 0%
-  HIT_UTILITY_GAP: 45.3661 percentage_points
+  METADATA_LOOKUPS: 9247  METADATA_HITS: 4476  HIT_RATE: 48.4049%
+  PREFETCHES_ISSUED: 766  USEFUL_PREFETCHES: 0  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 0%
+  HIT_UTILITY_GAP: 48.4049 percentage_points
 
 DRAM Statistics
  CHANNEL 0

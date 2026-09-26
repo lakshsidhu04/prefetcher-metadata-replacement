@@ -12,25 +12,25 @@ CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/620.omnetpp_s-874B.champsi
 CPU 0 Bimodal branch predictor
 LLC Triangel-style temporal prefetcher: 256 sets, 16 ways, SRRIP metadata replacement
 
-Warmup complete CPU 0 instructions: 1000002 cycles: 560385 (Simulation time: 0 hr 0 min 1 sec) 
+Warmup complete CPU 0 instructions: 1000002 cycles: 560385 (Simulation time: 0 hr 0 min 2 sec) 
 
-Heartbeat CPU 0 instructions: 10000001 cycles: 26797757 heartbeat IPC: 0.373166 cumulative IPC: 0.343022 (Simulation time: 0 hr 0 min 15 sec) 
-Finished CPU 0 instructions: 10000003 cycles: 29141011 cumulative IPC: 0.343159 (Simulation time: 0 hr 0 min 16 sec) 
+Heartbeat CPU 0 instructions: 10000001 cycles: 26796996 heartbeat IPC: 0.373176 cumulative IPC: 0.343032 (Simulation time: 0 hr 0 min 15 sec) 
+Finished CPU 0 instructions: 10000003 cycles: 29139979 cumulative IPC: 0.343171 (Simulation time: 0 hr 0 min 16 sec) 
 
 ChampSim completed all CPUs
 
 Region of Interest Statistics
 
-CPU 0 cumulative IPC: 0.343159 instructions: 10000003 cycles: 29141011
-L1D TOTAL     ACCESS:    4232637  HIT:    4052612  MISS:     180025
-L1D LOAD      ACCESS:    2440602  HIT:    2284678  MISS:     155924
-L1D RFO       ACCESS:    1792035  HIT:    1767934  MISS:      24101
+CPU 0 cumulative IPC: 0.343171 instructions: 10000003 cycles: 29139979
+L1D TOTAL     ACCESS:    4232630  HIT:    4052605  MISS:     180025
+L1D LOAD      ACCESS:    2440601  HIT:    2284677  MISS:     155924
+L1D RFO       ACCESS:    1792029  HIT:    1767928  MISS:      24101
 L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
 L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
 L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
-L1D AVERAGE MISS LATENCY: 120.118 cycles
-L1I TOTAL     ACCESS:    1782511  HIT:    1778728  MISS:       3783
-L1I LOAD      ACCESS:    1782511  HIT:    1778728  MISS:       3783
+L1D AVERAGE MISS LATENCY: 120.119 cycles
+L1I TOTAL     ACCESS:    1782499  HIT:    1778716  MISS:       3783
+L1I LOAD      ACCESS:    1782499  HIT:    1778716  MISS:       3783
 L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
 L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
 L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
@@ -42,29 +42,29 @@ L2C RFO       ACCESS:      24100  HIT:       9152  MISS:      14948
 L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
 L2C WRITEBACK ACCESS:      89947  HIT:      89868  MISS:         79
 L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
-L2C AVERAGE MISS LATENCY: 152.727 cycles
-LLC TOTAL     ACCESS:     176222  HIT:      85092  MISS:      91130
-LLC LOAD      ACCESS:     102704  HIT:      19919  MISS:      82785
-LLC RFO       ACCESS:      14948  HIT:       6808  MISS:       8140
-LLC PREFETCH  ACCESS:        138  HIT:        138  MISS:          0
-LLC WRITEBACK ACCESS:      58432  HIT:      58227  MISS:        205
-LLC PREFETCH  REQUESTED:       1508  ISSUED:        138  USEFUL:          0  USELESS:          0
-LLC AVERAGE MISS LATENCY: 154.17 cycles
+L2C AVERAGE MISS LATENCY: 152.725 cycles
+LLC TOTAL     ACCESS:     176275  HIT:      85144  MISS:      91131
+LLC LOAD      ACCESS:     102704  HIT:      19920  MISS:      82784
+LLC RFO       ACCESS:      14948  HIT:       6807  MISS:       8141
+LLC PREFETCH  ACCESS:        191  HIT:        191  MISS:          0
+LLC WRITEBACK ACCESS:      58432  HIT:      58226  MISS:        206
+LLC PREFETCH  REQUESTED:       1926  ISSUED:        191  USEFUL:          0  USELESS:          0
+LLC AVERAGE MISS LATENCY: 154.165 cycles
 Major fault: 0 Minor fault: 20675
 LLC Triangel metadata utility
-  METADATA_LOOKUPS: 102704  METADATA_HITS: 1508  HIT_RATE: 1.4683%
-  PREFETCHES_ISSUED: 138  USEFUL_PREFETCHES: 0  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 0%
-  HIT_UTILITY_GAP: 1.4683 percentage_points
+  METADATA_LOOKUPS: 102704  METADATA_HITS: 1926  HIT_RATE: 1.87529%
+  PREFETCHES_ISSUED: 191  USEFUL_PREFETCHES: 0  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 0%
+  HIT_UTILITY_GAP: 1.87529 percentage_points
 
 DRAM Statistics
  CHANNEL 0
- RQ ROW_BUFFER_HIT:      18423  ROW_BUFFER_MISS:      72501
- DBUS_CONGESTED:      21754
- WQ ROW_BUFFER_HIT:       7113  ROW_BUFFER_MISS:      26672  FULL:          0
+ RQ ROW_BUFFER_HIT:      18426  ROW_BUFFER_MISS:      72498
+ DBUS_CONGESTED:      21762
+ WQ ROW_BUFFER_HIT:       7120  ROW_BUFFER_MISS:      26664  FULL:          0
 
  AVG_CONGESTED_CYCLE: 6
 
-CPU 0 Branch Prediction Accuracy: 95.7633% MPKI: 8.7938 Average ROB Occupancy at Mispredict: 77.8227
+CPU 0 Branch Prediction Accuracy: 95.7633% MPKI: 8.7938 Average ROB Occupancy at Mispredict: 77.8209
 
 Branch types
 NOT_BRANCH: 7924039 79.2404%

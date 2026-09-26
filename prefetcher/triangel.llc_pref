@@ -33,7 +33,7 @@ struct Stats {
     uint64_t metadata_hits = 0;
     uint64_t prefetches_issued = 0;
     uint64_t useful_prefetches = 0;
-    uint64_t orphaned_hits = 0; // hit on a prefetched line whose owning entry was since evicted
+    uint64_t orphaned_hits = 0; // useful, but the owning entry was evicted first (subset of useful_prefetches, not separate from it)
 };
 
 MetadataEntry metadata_table[NUM_SETS][NUM_WAYS];
@@ -69,7 +69,19 @@ std::unordered_map<uint32_t, std::pair<uint16_t, uint8_t>> entry_location;
 // that's issued but never actually completes a fill is never credited.
 std::unordered_map<uint64_t, uint32_t> line_to_entry_id;
 
-uint32_t get_set_index(uint64_t line_addr) { return line_addr % NUM_SETS; }
+// Bit-mixing hash (MurmurHash3 finalizer) instead of a plain modulo: a raw
+// `line_addr % NUM_SETS` aliases badly on the power-of-two strides real
+// programs are full of (arrays of structs, page-aligned allocations),
+// clustering allocations/evictions into a biased subset of sets. NUM_SETS
+// is a power of two, so `& (NUM_SETS - 1)` is the masking equivalent of `%`.
+uint32_t get_set_index(uint64_t line_addr)
+{
+    uint64_t x = line_addr;
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    return static_cast<uint32_t>(x) & (NUM_SETS - 1);
+}
 
 void log_metadata_eviction(uint32_t entry_id, uint64_t hits, uint64_t utility)
 {
@@ -132,6 +144,15 @@ void CACHE::llc_prefetcher_initialize()
 uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache_hit,
                                         uint8_t type, uint32_t metadata_in)
 {
+    // Defensive guard: this fires again for the LLC's own already-issued
+    // prefetches as they're re-examined out of the PQ (src/cache.cc, guarded
+    // there by pf_origin_level < fill_level). That guard is always false in
+    // a build with no higher-level prefetcher, so this is a no-op today --
+    // but without it, composing Triangel with an L1D/L2C prefetcher would
+    // silently train on and credit utility for the prefetcher's own queue
+    // bookkeeping instead of real demand accesses.
+    if (type == PREFETCH)
+        return metadata_in;
     const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
     const bool roi = warmup_complete[cpu];
 
@@ -140,16 +161,22 @@ uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache
     if (cache_hit) {
         auto pending = line_to_entry_id.find(line_addr);
         if (pending != line_to_entry_id.end()) {
+            // The prefetch was genuinely consumed -- that's true regardless
+            // of whether the entry that caused it is still around to be
+            // credited, so the aggregate counter always counts it here.
             const uint32_t owner_id = pending->second;
             bool credited = false;
+            if (roi)
+                g_stats.useful_prefetches++;
             auto loc = entry_location.find(owner_id);
             if (loc != entry_location.end()) {
                 MetadataEntry& owner = metadata_table[loc->second.first][loc->second.second];
                 if (owner.valid && owner.entry_id == owner_id) {
-                    if (roi) {
+                    // Per-entry credit: only possible while the entry is
+                    // still resident, since its final tally is fixed at
+                    // eviction time and can never be revised afterward.
+                    if (roi)
                         owner.utility_count++;
-                        g_stats.useful_prefetches++;
-                    }
                     credited = true;
                 }
             }
