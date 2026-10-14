@@ -1,0 +1,78 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Warmup Instructions: 10000000
+Simulation Instructions: 50000000
+Number of CPUs: 1
+LLC sets: 2048
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/401.bzip2-277B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+Heartbeat CPU 0 instructions: 10000002 cycles: 2808735 heartbeat IPC: 3.56032 cumulative IPC: 3.56032 (Simulation time: 0 hr 0 min 26 sec) 
+
+Warmup complete CPU 0 instructions: 10000002 cycles: 2808735 (Simulation time: 0 hr 0 min 26 sec) 
+
+Heartbeat CPU 0 instructions: 20000002 cycles: 12664026 heartbeat IPC: 1.01468 cumulative IPC: 1.01468 (Simulation time: 0 hr 0 min 53 sec) 
+Heartbeat CPU 0 instructions: 30000002 cycles: 22658560 heartbeat IPC: 1.00055 cumulative IPC: 1.00757 (Simulation time: 0 hr 1 min 16 sec) 
+Heartbeat CPU 0 instructions: 40000001 cycles: 32597419 heartbeat IPC: 1.00615 cumulative IPC: 1.00709 (Simulation time: 0 hr 1 min 38 sec) 
+Heartbeat CPU 0 instructions: 50000001 cycles: 42130808 heartbeat IPC: 1.04894 cumulative IPC: 1.01724 (Simulation time: 0 hr 2 min 1 sec) 
+Heartbeat CPU 0 instructions: 60000000 cycles: 52383026 heartbeat IPC: 0.975399 cumulative IPC: 1.00859 (Simulation time: 0 hr 2 min 22 sec) 
+Finished CPU 0 instructions: 50000002 cycles: 49574292 cumulative IPC: 1.00859 (Simulation time: 0 hr 2 min 22 sec) 
+
+ChampSim completed all CPUs
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 1.00859 instructions: 50000002 cycles: 49574292
+L1D TOTAL     ACCESS:   12585273  HIT:   12307693  MISS:     277580
+L1D LOAD      ACCESS:    7622592  HIT:    7398708  MISS:     223884
+L1D RFO       ACCESS:    4962681  HIT:    4908985  MISS:      53696
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 69.4236 cycles
+L1I TOTAL     ACCESS:    8176748  HIT:    8176622  MISS:        126
+L1I LOAD      ACCESS:    8176748  HIT:    8176622  MISS:        126
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: 165.952 cycles
+L2C TOTAL     ACCESS:     333194  HIT:     164684  MISS:     168510
+L2C LOAD      ACCESS:     224010  HIT:     102689  MISS:     121321
+L2C RFO       ACCESS:      53696  HIT:       6521  MISS:      47175
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:      55488  HIT:      55474  MISS:         14
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 89.7394 cycles
+LLC TOTAL     ACCESS:     208748  HIT:     141987  MISS:      66761
+LLC LOAD      ACCESS:     121321  HIT:      89048  MISS:      32273
+LLC RFO       ACCESS:      47175  HIT:      12810  MISS:      34365
+LLC PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+LLC WRITEBACK ACCESS:      40252  HIT:      40129  MISS:        123
+LLC PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+LLC AVERAGE MISS LATENCY: 150.725 cycles
+Major fault: 0 Minor fault: 935
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:      17101  ROW_BUFFER_MISS:      49537
+ DBUS_CONGESTED:       9734
+ WQ ROW_BUFFER_HIT:       3224  ROW_BUFFER_MISS:      15679  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 5
+
+CPU 0 Branch Prediction Accuracy: 88.5635% MPKI: 19.5048 Average ROB Occupancy at Mispredict: 17.302
+
+Branch types
+NOT_BRANCH: 41472192 82.9444%
+BRANCH_DIRECT_JUMP: 884980 1.76996%
+BRANCH_INDIRECT: 27 5.4e-05%
+BRANCH_CONDITIONAL: 7641195 15.2824%
+BRANCH_DIRECT_CALL: 623 0.001246%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 622 0.001244%
+BRANCH_OTHER: 0 0%
+

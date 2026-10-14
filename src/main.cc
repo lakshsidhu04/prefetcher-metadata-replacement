@@ -13,7 +13,8 @@ uint8_t warmup_complete[NUM_CPUS],
         knob_cloudsuite = 0,
         knob_low_bandwidth = 0;
 
-uint64_t warmup_instructions     = 1000000,
+uint64_t skip_instructions       = 0, // trace records discarded before warmup (window selection)
+         warmup_instructions     = 1000000,
          simulation_instructions = 10000000,
          champsim_seed;
 
@@ -520,6 +521,7 @@ int main(int argc, char** argv)
         {
             {"warmup_instructions", required_argument, 0, 'w'},
             {"simulation_instructions", required_argument, 0, 'i'},
+            {"skip_instructions", required_argument, 0, 'k'},
             {"hide_heartbeat", no_argument, 0, 'h'},
             {"cloudsuite", no_argument, 0, 'c'},
             {"low_bandwidth",  no_argument, 0, 'b'},
@@ -544,6 +546,9 @@ int main(int argc, char** argv)
             case 'i':
                 simulation_instructions = atol(optarg);
                 break;
+            case 'k':
+                skip_instructions = atol(optarg);
+                break;
             case 'h':
                 show_heartbeat = 0;
                 break;
@@ -566,6 +571,7 @@ int main(int argc, char** argv)
     }
 
     // consequences of knobs
+    cout << "Skip Instructions: " << skip_instructions << endl;
     cout << "Warmup Instructions: " << warmup_instructions << endl;
     cout << "Simulation Instructions: " << simulation_instructions << endl;
     //cout << "Scramble Loads: " << (knob_scramble_loads ? "ture" : "false") << endl;
@@ -667,6 +673,22 @@ int main(int argc, char** argv)
             if (ooo_cpu[count_traces].trace_file == NULL) {
                 printf("\n*** Trace file not found: %s ***\n\n", argv[i]);
                 assert(0);
+            }
+
+            // Fast-forward: discard the first skip_instructions records straight
+            // from the decompressed stream (no simulation) to pick a trace window.
+            if (skip_instructions) {
+                const size_t rec = sizeof(input_instr);
+                std::vector<char> buf(rec * 65536);
+                uint64_t left = skip_instructions;
+                while (left) {
+                    const size_t n = left < 65536 ? left : 65536;
+                    if (fread(buf.data(), rec, n, ooo_cpu[count_traces].trace_file) != n) {
+                        printf("\n*** Trace shorter than -skip_instructions %lu ***\n\n", (unsigned long)skip_instructions);
+                        assert(0);
+                    }
+                    left -= n;
+                }
             }
 
             count_traces++;

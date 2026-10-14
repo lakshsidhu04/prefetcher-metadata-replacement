@@ -83,8 +83,7 @@ class Report:
         wrapped = textwrap.fill(label, width=wraps[level])
         n_lines = wrapped.count("\n") + 1
         line_h = size / 72 * 1.35
-        # Reserve a little extra so a heading is never stranded alone at the
-        # bottom of a page with its first line of body text pushed over.
+        
         keep_with_next = 0.45 if level > 1 else 0.0
         self._space(n_lines * line_h + gaps_before[level] + gaps_after[level] + 0.15 + keep_with_next)
         self.y -= gaps_before[level]

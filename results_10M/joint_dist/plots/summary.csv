@@ -1,6 +1,0 @@
-trace,entries_with_hits,pearson_r,spearman_rho,pct_hits_zero_utility
-450.soplex-92B,4815,,,100.0
-605.mcf_s-1644B,3650,0.12609688117516185,0.093674376445537,99.58904109589041
-619.lbm_s-3766B,0,,,
-620.omnetpp_s-874B,1773,,,100.0
-623.xalancbmk_s-700B,552,,,100.0

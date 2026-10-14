@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <unordered_map>
@@ -22,6 +23,7 @@ struct MetadataEntry {
     uint64_t trigger_addr = 0;
     uint64_t target_addr = 0;
     uint32_t rrpv = MAX_RRPV;
+    int16_t etr = 0; // Mockingjay estimated time remaining until next reuse
 
     uint32_t entry_id = 0;
     uint64_t hit_count = 0;
@@ -33,6 +35,7 @@ struct Stats {
     uint64_t metadata_hits = 0;
     uint64_t prefetches_issued = 0;
     uint64_t useful_prefetches = 0;
+    uint64_t bypasses = 0; // Mockingjay insertions skipped as predicted-dead
     uint64_t orphaned_hits = 0; // useful, but the owning entry was evicted first (subset of useful_prefetches, not separate from it)
 };
 
@@ -83,6 +86,190 @@ uint32_t get_set_index(uint64_t line_addr)
     return static_cast<uint32_t>(x) & (NUM_SETS - 1);
 }
 
+// ---------------------------------------------------------------------------
+// Mockingjay metadata replacement (Shah, Jain, Lin: "Effective Mimicry of
+// Belady's MIN Policy", HPCA'22, Sec. III), applied to this metadata table in
+// place of the LLC. It predicts each entry's reuse distance (in accesses to
+// its own set) with a PC-signature-indexed reuse distance predictor (RDP)
+// trained from a Sampled Cache of recent triggers; each resident entry keeps
+// an ETR (estimated time remaining, one tick per MJ_GRANULARITY set accesses,
+// continuing below 0 once overdue); the victim is the entry with the largest
+// |ETR|, ties going to negative ETR; an insertion whose predicted ETR exceeds
+// every resident entry's is bypassed.
+// Parameters follow the paper's 16-way config: history 8x ways, INF_RD=127,
+// MAX_RD=104, INF_ETR=15, f=8, RDP of 2^11 entries, TD rate 1/16.
+// Not applicable here: writebacks, and the Flex-MIN prefetch-bit/x2 penalty
+// (the metadata table is only accessed by demand traffic). The number of
+// sampled sets (32 of 256) is scaled for the smaller table.
+// ---------------------------------------------------------------------------
+constexpr bool USE_MOCKINGJAY = true; // false => SRRIP metadata replacement
+
+constexpr uint32_t MJ_HISTORY = 8;
+constexpr uint32_t MJ_GRANULARITY = 8;
+constexpr int MJ_INF_RD = NUM_WAYS * MJ_HISTORY - 1;                 // 127
+constexpr int MJ_MAX_RD = MJ_INF_RD - 23;                            // 104
+constexpr int MJ_INF_ETR = NUM_WAYS * MJ_HISTORY / MJ_GRANULARITY - 1; // 15
+constexpr uint32_t MJ_RDP_SIZE = 2048;                               // 11-bit signature
+constexpr uint32_t MJ_SAMPLE_STRIDE = 8;
+constexpr uint32_t MJ_NUM_SAMPLED = NUM_SETS / MJ_SAMPLE_STRIDE;     // 32
+constexpr uint32_t MJ_SUBSETS = NUM_WAYS;                            // 16 sub-sets per sampled set
+constexpr uint32_t MJ_SAMPLER_WAYS = 5;                              // 5 x 16 = 80 tags per sampled set
+
+struct SamplerEntry {
+    bool valid = false;
+    uint64_t tag = 0;
+    uint32_t sig = 0;
+    uint32_t ts = 0;
+};
+
+int mj_rdp[MJ_RDP_SIZE]; // -1 = signature not yet seen
+bool mj_rdp_init = false;
+uint32_t mj_set_clock[NUM_SETS];     // set-access timestamp
+uint32_t mj_age_clock[NUM_SETS];     // 0..MJ_GRANULARITY-1 aging clock
+SamplerEntry mj_sampler[MJ_NUM_SAMPLED][MJ_SUBSETS][MJ_SAMPLER_WAYS];
+
+// 11-bit signature: low 11 PC bits combined with the hit/miss bit (here: the
+// entry was already resident vs. being inserted).
+uint32_t mj_signature(uint64_t pc, bool hit)
+{
+    const uint32_t x = (static_cast<uint32_t>(pc & 0x7FF) << 1) | (hit ? 1u : 0u);
+    return (x ^ (x >> 11)) & (MJ_RDP_SIZE - 1);
+}
+
+void mj_init()
+{
+    for (auto& v : mj_rdp)
+        v = -1;
+    mj_rdp_init = true;
+}
+
+// Temporal-difference update: move by w = min(1, |diff|/16), which for an
+// integer counter is a +/-1 nudge toward the sample.
+void mj_train(uint32_t sig, int sample)
+{
+    if (sample > MJ_INF_RD)
+        sample = MJ_INF_RD;
+    int& cur = mj_rdp[sig];
+    if (cur < 0)
+        cur = sample;
+    else if (sample > cur)
+        cur = std::min(cur + 1, MJ_INF_RD);
+    else if (sample < cur)
+        cur = cur - 1;
+}
+
+int mj_pred_etr(uint32_t sig)
+{
+    const int rd = mj_rdp[sig];
+    if (rd < 0)
+        return 0;
+    if (rd > MJ_MAX_RD)
+        return MJ_INF_ETR; // treated as a scan
+    return std::min(rd / static_cast<int>(MJ_GRANULARITY), MJ_INF_ETR);
+}
+
+// Sampled Cache: records this access in a sampled set and trains the RDP with
+// the observed reuse distance. Tags not reused within the history window are
+// trained as scans (INF_RD).
+void mj_sample(uint32_t set, uint64_t tag, uint32_t sig)
+{
+    if (set % MJ_SAMPLE_STRIDE != 0)
+        return;
+    auto& sub_sets = mj_sampler[set / MJ_SAMPLE_STRIDE];
+    const uint32_t now = mj_set_clock[set];
+
+    for (auto& sub : sub_sets)
+        for (auto& e : sub)
+            if (e.valid && now - e.ts > static_cast<uint32_t>(MJ_INF_RD)) {
+                mj_train(e.sig, MJ_INF_RD);
+                e.valid = false;
+            }
+
+    auto& ways = sub_sets[tag % MJ_SUBSETS];
+    for (auto& e : ways) {
+        if (e.valid && e.tag == tag) {
+            mj_train(e.sig, static_cast<int>(now - e.ts));
+            e.sig = sig;
+            e.ts = now;
+            return;
+        }
+    }
+
+    SamplerEntry* slot = nullptr;
+    for (auto& e : ways)
+        if (!e.valid) {
+            slot = &e;
+            break;
+        }
+    if (!slot) {
+        slot = &ways[0];
+        for (auto& e : ways)
+            if (now - e.ts > now - slot->ts)
+                slot = &e; // LRU = largest age
+        mj_train(slot->sig, MJ_INF_RD);
+    }
+    slot->valid = true;
+    slot->tag = tag;
+    slot->sig = sig;
+    slot->ts = now;
+}
+
+// Per-access bookkeeping shared by hits and insertions: advances the set
+// clock, ages every other non-scan line once per MJ_GRANULARITY accesses
+// (negative ETRs keep aging so overdue lines drift toward eviction), and
+// feeds the Sampled Cache. Returns the access's RDP signature.
+uint32_t mj_access(uint32_t set, uint64_t tag, uint64_t pc, bool hit, int skip_way)
+{
+    if (!mj_rdp_init)
+        mj_init();
+    const uint32_t sig = mj_signature(pc, hit);
+
+    mj_set_clock[set]++;
+    if (++mj_age_clock[set] == MJ_GRANULARITY) {
+        mj_age_clock[set] = 0;
+        for (uint32_t w = 0; w < NUM_WAYS; ++w) {
+            MetadataEntry& o = metadata_table[set][w];
+            const int mag = o.etr < 0 ? -o.etr : o.etr;
+            if (o.valid && static_cast<int>(w) != skip_way && mag < MJ_INF_ETR)
+                o.etr--;
+        }
+    }
+    mj_sample(set, tag, sig);
+    return sig;
+}
+
+// Hit/promotion: re-predict the entry's ETR.
+void mj_hit(uint32_t set, uint32_t way, uint64_t pc)
+{
+    MetadataEntry& e = metadata_table[set][way];
+    const uint32_t sig = mj_access(set, e.trigger_addr, pc, true, static_cast<int>(way));
+    e.etr = static_cast<int16_t>(mj_pred_etr(sig));
+}
+
+// Miss: returns the way to fill, or -1 to bypass. `pred_etr` receives the
+// ETR the new entry should start with.
+int mj_choose_victim(uint32_t set, uint64_t tag, uint64_t pc, int& pred_etr)
+{
+    const uint32_t sig = mj_access(set, tag, pc, false, -1);
+    pred_etr = mj_pred_etr(sig);
+
+    int victim = -1;
+    int best = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const int mag = e.etr < 0 ? -e.etr : e.etr;
+        if (mag > best || (mag == best && e.etr < 0)) {
+            best = mag;
+            victim = static_cast<int>(way);
+        }
+    }
+    if (pred_etr > best)
+        return -1; // incoming line would be reused furthest in the future
+    return victim;
+}
+
 void log_metadata_eviction(uint32_t entry_id, uint64_t hits, uint64_t utility)
 {
     static std::ofstream csv_file("triangel_joint_dist.csv", std::ios::app);
@@ -105,14 +292,29 @@ uint32_t find_srrip_victim(uint32_t set)
 // Finds (or allocates, evicting via SRRIP) the entry for a given trigger
 // address and returns its (set, way). `roi` gates whether an evicted
 // entry's lifetime stats get logged (warmup evictions are not ROI data).
-std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, bool roi)
+std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, uint64_t pc, bool roi)
 {
     const uint32_t set = get_set_index(trigger_addr);
     for (uint32_t way = 0; way < NUM_WAYS; ++way)
-        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == trigger_addr)
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == trigger_addr) {
+            if (USE_MOCKINGJAY)
+                mj_hit(set, way, pc);
             return {set, way};
+        }
 
-    const uint32_t way = find_srrip_victim(set);
+    int pred_etr = 0;
+    int chosen;
+    if (USE_MOCKINGJAY) {
+        chosen = mj_choose_victim(set, trigger_addr, pc, pred_etr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {NUM_SETS, 0}; // bypassed: nothing was inserted
+        }
+    } else {
+        chosen = static_cast<int>(find_srrip_victim(set));
+    }
+    const uint32_t way = static_cast<uint32_t>(chosen);
     MetadataEntry& victim = metadata_table[set][way];
     if (victim.valid) {
         if (roi)
@@ -124,6 +326,7 @@ std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, bool roi)
     victim.valid = true;
     victim.trigger_addr = trigger_addr;
     victim.rrpv = MAX_RRPV - 1;
+    victim.etr = static_cast<int16_t>(pred_etr);
     victim.entry_id = g_next_entry_id++;
     entry_location[victim.entry_id] = {static_cast<uint16_t>(set), static_cast<uint8_t>(way)};
     return {set, way};
@@ -134,7 +337,8 @@ std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, bool roi)
 void CACHE::llc_prefetcher_initialize()
 {
     cout << "LLC Triangel-style temporal prefetcher: " << NUM_SETS << " sets, "
-         << NUM_WAYS << " ways, SRRIP metadata replacement" << endl;
+         << NUM_WAYS << " ways, "
+         << (USE_MOCKINGJAY ? "Mockingjay" : "SRRIP") << " metadata replacement" << endl;
 
     std::ofstream csv_file("triangel_joint_dist.csv", std::ios::trunc);
     if (csv_file.is_open())
@@ -191,8 +395,9 @@ uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache
     if (!cache_hit) {
         TrainingEntry& t = training_table[ip % TRAINING_ENTRIES];
         if (t.valid && t.pc == ip && t.last_miss_line != line_addr) {
-            auto loc = find_or_allocate(t.last_miss_line, roi);
-            metadata_table[loc.first][loc.second].target_addr = line_addr;
+            auto loc = find_or_allocate(t.last_miss_line, t.pc, roi);
+            if (loc.first != NUM_SETS)
+                metadata_table[loc.first][loc.second].target_addr = line_addr;
         }
         t.pc = ip;
         t.last_miss_line = line_addr;
@@ -214,7 +419,10 @@ uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache
 
     if (hit_way != -1) {
         MetadataEntry& entry = metadata_table[set][hit_way];
-        entry.rrpv = 0; // SRRIP promotion on hit
+        if (USE_MOCKINGJAY)
+            mj_hit(set, hit_way, ip);
+        else
+            entry.rrpv = 0; // SRRIP promotion on hit
         if (roi) {
             g_stats.metadata_hits++;
             entry.hit_count++;
@@ -269,5 +477,6 @@ void CACHE::llc_prefetcher_final_stats()
          << "  USEFUL_PREFETCHES: " << g_stats.useful_prefetches
          << "  ORPHANED_HITS: " << g_stats.orphaned_hits
          << "  UTILITY_PER_METADATA_HIT: " << utility << "%" << endl;
+    cout << "  METADATA_BYPASSES: " << g_stats.bypasses << endl;
     cout << "  HIT_UTILITY_GAP: " << (hit_rate - utility) << " percentage_points" << endl;
 }

@@ -1,0 +1,8 @@
+605.mcf_s-1644B.champsimtrace.xz
+462.libquantum-1343B.champsimtrace.xz
+450.soplex-92B.champsimtrace.xz
+619.lbm_s-3766B.champsimtrace.xz
+605.mcf_s-665B.champsimtrace.xz
+482.sphinx3-1522B.champsimtrace.xz
+620.omnetpp_s-874B.champsimtrace.xz
+437.leslie3d-273B.champsimtrace.xz
