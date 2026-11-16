@@ -1,0 +1,1403 @@
+#include <cstdint>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include "cache.h"
+
+// Triangel-style LLC temporal prefetcher with a runtime-selectable metadata
+// replacement policy and table size, so one binary covers the SRRIP baseline,
+// the utility oracle, and the table-size sweep:
+//
+//   TRIANGEL_POLICY = srrip | oracle | mj | mj_nobypass |
+//                     util | util_nobypass | util_sampled | util_sampled_nobypass |
+//                     util_dual | util_dual_nobypass | util_oracle |
+//                     hawkeye | mj_util   (default srrip)
+//   TRIANGEL_SETS   = power of two        (default 256; 16 ways, so 4096 entries)
+//   TRIANGEL_SHADOW_WAYS = shadow ways per sampled set for util_sampled (default 64)
+//   TRIANGEL_DEGREE = prefetch degree (default 1). Above 1 a Triage-style chain: after prefetching a
+//                     trigger's target, the target is itself looked up and its own target prefetched,
+//                     up to DEGREE targets. Each chained lookup is a real metadata hit; each prefetch
+//                     is credited to the entry that issued it. Not valid with the oracle policies
+//                     (their recorded future assumes degree 1).
+//   TRIANGEL_LONG_WAYS, TRIANGEL_LONG_STRIDE = second, long-reach shadow for util_dual (default 256, 64)
+//   TRIANGEL_SHADOW_STRIDE = sample every Nth set into the shadow (default 8)
+//   TRIANGEL_INSERT = brrip: under util*, insert at the distant RRPV except every 32nd insertion
+//                     (thrash resistance); default inserts at MAX_RRPV-1 as SRRIP does
+//   TRIANGEL_DIAG   = 1: also load ORACLE_FUTURE and report how the shadow's labels compare with
+//                     the oracle's (does not change decisions)
+//   ORACLE_FUTURE   = file written by results_oracle/oracle --emit-future
+//                     (needed by oracle and util_oracle)
+//   TRIANGEL_POLICY=oracle_reuse is the reuse-based control for `oracle`: Belady's MIN over ALL lookups of a
+//                     trigger (evict the entry whose next lookup is furthest, bypass an insertion whose own next
+//                     lookup is no sooner), whether or not the lookup would produce a useful prefetch. Same foresight
+//                     as `oracle`, different objective, so oracle minus oracle_reuse isolates what the utility
+//                     objective adds beyond knowing the future.
+//   ORACLE_REUSE    = file written by results_oracle/emit_reuse (needed by oracle_reuse)
+//   TRIANGEL_POLICY=prof is the profile-guided counterpart to the util* predictor (a Prophet-style
+//                     policy, see below); it takes its hints from an earlier profiling run:
+//   TRIANGEL_PROFILE_OUT = file: in a profiling run (srrip, TRIANGEL_SETS=16384, i.e. 1 MB of 4-byte
+//                     entries, degree 1, the configuration Prophet profiles with) write one line per
+//                     training PC: entries inserted, prefetches issued, redundant, useful, wasted
+//   TRIANGEL_PROFILE = file written by TRIANGEL_PROFILE_OUT (needed by prof)
+//   TRIANGEL_PROF_ELACC = accuracy threshold of prof's insertion hint (default 0.01)
+//   TRIANGEL_POLICY=hawkeye is the metadata replacement of Triage (Wu et al., MICRO 2019): Hawkeye
+//                     (Jain and Lin, ISCA 2016) applied to the metadata table, following the CRC-2
+//                     Hawkeye code. Each entry has a 3-bit RRPV (hk_rrpv, 0..7) and the predictor index
+//                     of the PC of its last access. The PC predictor is 2048 3-bit counters indexed by an
+//                     11-bit hash of the PC (never trained -> friendly; the first training sets 4;
+//                     friendly iff >= 4). OPTgen runs on every 8th set: a 128-quantum occupancy vector
+//                     (8 x 16 ways) and a 128-entry LRU history of triggers (last quantum, PC index) per
+//                     sampled set; one quantum per access to the set. A re-access within 128 quanta is
+//                     an OPT hit iff every occupancy slot in [last, now) is below 16 (then those slots
+//                     are incremented and the stored PC trains up), otherwise, or if older, the stored PC
+//                     trains down; a history entry evicted by LRU also trains its PC down. OPTgen and the
+//                     RRPV update see exactly the accesses at which `mj` calls Mockingjay (training
+//                     updates and insertions with the training PC, lookup hits and degree>1 chained hits
+//                     with the demand ip). Hit: RRPV 0 if the PC is friendly, else 7. Insertion: friendly
+//                     -> RRPV 0 and every other friendly entry (RRPV < 6) ages by one; averse -> RRPV 7.
+//                     Victim: an invalid way, else an RRPV-7 entry (lowest way), else the largest RRPV
+//                     (last way among ties, as CRC-2), whose last PC is then detrained. No bypass.
+//   TRIANGEL_POLICY=mj_util is "reuse x utility": Mockingjay's sampler, ETR and aging exactly as `mj`
+//                     plus the util_sampled shadow predictor (TRIANGEL_SHADOW_WAYS, default 64). An
+//                     entry's keep-priority is util_score(sig) / (|etr| + 1), compared exactly by
+//                     cross-multiplication. Victim: an invalid way, else the lowest keep-priority (ties:
+//                     larger |etr|, then etr < 0, then lowest way). The insertion is bypassed if its own
+//                     util_score(sig) / (pred_etr + 1) is below every resident's, except in sampled sets
+//                     (set % 8 == 0), which always admit. Hits update ETR as in `mj`.
+//
+// The table, training and prefetch issue logic is the same as
+// triangel_srrip.llc_pref (cross-page prefetches via prefetch_line_xpage).
+// `mj` is the Mockingjay metadata policy of triangel.llc_pref (see the comment
+// there for the parameters; the sampled-set count scales with the table), and
+// `mj_nobypass` is the same with admission control removed, so an insertion
+// always evicts the largest-|ETR| entry; comparing the two separates
+// Mockingjay's eviction quality from its bypassing. Under `oracle` only the
+// allocation decision differs: it is Belady's MIN in which
+// just the lookups that will produce a useful prefetch count as reuses. The
+// future comes from an offline replay of the no-prefetch LLC stream; here the
+// table still trains from the real miss stream, so only the decisions are the
+// oracle's. On a miss the entry whose next useful lookup is furthest away is
+// evicted, and the insertion is bypassed if its own next useful lookup is no
+// sooner than every resident entry's.
+//
+// The `util*` policies are the profile-free utility predictor (Phase 3). A
+// table indexed by a hash of the trigger's training PC keeps, per signature,
+// how many resolved events were useful; an entry's predicted utility is
+// (useful + 1) / (resolved + 4). On insertion the resident entry with the lowest
+// predicted utility is evicted (SRRIP order among entries in the same utility
+// band); the policies without `nobypass` also bypass the insertion if its own
+// band is lower than every resident entry's, except in sampled sets
+// (set % 8 == 0), which always admit. They differ only in how the table trains:
+//   util          from the entries' own prefetches: useful (demanded while
+//                 resident), redundant (line already in the LLC) or wasted
+//                 (evicted unused). It only learns from entries it keeps.
+//   util_sampled  from a Mockingjay-style shadow of the sampled sets (64 ways
+//                 each, LRU) that sees every training event: a correlation counts
+//                 as useful if the same trigger->target pair repeats before the
+//                 shadow evicts it, so it learns about entries the real table
+//                 would not keep.
+//   util_dual     two shadows, a short one (TRIANGEL_SHADOW_WAYS/STRIDE) and a long one
+//                 (TRIANGEL_LONG_WAYS/STRIDE), each training its own table; an entry's
+//                 predicted utility is the product of the two scores. The long shadow
+//                 sees repeats the short one misses (mcf) but saturates (every PC useful)
+//                 on traces such as sphinx3, where the short one carries the signal.
+//   util_oracle   by imitation: at each insertion attempt it is told whether the
+//                 recorded future shows this trigger ever producing a useful
+//                 prefetch (needs ORACLE_FUTURE); an upper bound for a per-PC
+//                 predictor with perfect labels.
+//
+// `prof` models the metadata hints of Prophet (Li et al., ISCA 2025) together with the profile they
+// need. A training PC's accuracy (useful / issued prefetches in the profiling run) gives a one-bit
+// insertion hint (accuracy >= TRIANGEL_PROF_ELACC, otherwise the insertion is discarded) and a two-bit
+// replacement level (four bins of accuracy, each 1/4 wide, starting at ELACC). The victim is the
+// resident entry of the lowest level, the least recently used among those. Hints are per exact PC; a
+// PC missing from the profile inserts at level 0. It does not learn online, and it leaves out
+// Prophet's table resizing, hint delivery and merging of profiles across inputs.
+//
+// Alignment with the recorded stream: a trigger's k-th demand in this run is
+// taken to be its k-th demand in the recording (valid even if other lines'
+// accesses reorder); the recorded global demand index is the common clock.
+namespace {
+
+constexpr uint32_t NUM_WAYS = 16;
+constexpr uint32_t MAX_RRPV = 3;
+
+uint32_t g_sets = 256;
+bool g_oracle = false;
+bool g_mj = false;
+bool g_mj_bypass = true;
+bool g_util = false;
+bool g_util_bypass = true;
+bool g_util_oracle_train = false;
+bool g_util_direct = false;
+bool g_util_sampled = false;
+bool g_util_dual = false;
+bool g_need_future = false;
+bool g_hawkeye = false; // TRIANGEL_POLICY=hawkeye
+bool g_mj_util = false; // TRIANGEL_POLICY=mj_util (also sets g_util and g_util_sampled)
+bool g_roi = false;     // warmup complete, for the hawkeye counters
+bool g_diag = false;
+uint64_t g_diag_conf[2][2] = {{0, 0}, {0, 0}}; // [shadow said useful][oracle says useful]
+
+struct MetadataEntry {
+    bool valid = false;
+    uint64_t trigger_addr = 0;
+    uint64_t target_addr = 0;
+    uint32_t rrpv = MAX_RRPV;
+    int16_t etr = 0; // Mockingjay estimated time remaining until next reuse
+    uint32_t entry_id = 0;
+    uint64_t hit_count = 0;
+    uint64_t utility_count = 0;
+    uint16_t sig = 0;     // utility predictor signature of the training PC
+    uint64_t pc = 0;      // training PC that created the entry (prof, profiling run)
+    uint64_t stamp = 0;   // last allocation or lookup hit, for LRU among equals (prof)
+    uint8_t level = 0;    // prof replacement level of the entry's PC
+    uint8_t hk_rrpv = 7;  // hawkeye: 3-bit RRPV (0..7)
+    uint16_t hk_pc = 0;   // hawkeye: predictor index of the PC of the last access (for detraining)
+};
+
+struct Stats {
+    uint64_t metadata_lookups = 0;
+    uint64_t metadata_hits = 0;
+    uint64_t prefetches_issued = 0;
+    uint64_t useful_prefetches = 0;
+    uint64_t bypasses = 0;
+    uint64_t orphaned_hits = 0;
+    uint64_t redundant = 0;       // issued prefetch found its line already in the LLC
+    uint64_t wasted = 0;          // prefetched line evicted before any demand use
+};
+
+MetadataEntry (*metadata_table)[NUM_WAYS] = nullptr;
+Stats g_stats;
+uint32_t g_next_entry_id = 1;
+uint64_t g_demand_index = 0; // demand (non-prefetch) accesses seen, warmup included
+
+constexpr uint32_t TRAINING_ENTRIES = 1024;
+struct TrainingEntry {
+    uint64_t pc = 0;
+    uint64_t last_miss_line = 0;
+    bool valid = false;
+};
+TrainingEntry training_table[TRAINING_ENTRIES];
+
+std::unordered_map<uint32_t, std::pair<uint32_t, uint8_t>> entry_location;
+std::unordered_map<uint64_t, uint32_t> line_to_entry_id; // pending prefetched line -> metadata word
+
+// Under the utility policies the prefetch metadata word is (signature << ID_BITS) | entry id, so
+// outcomes that arrive after the owning entry is gone can still train its signature. Entry ids
+// then wrap at ID_BITS; the owner.entry_id check keeps a stale credit from landing on a new entry.
+constexpr uint32_t UTIL_SIG_BITS = 10;
+constexpr uint32_t UTIL_SIGS = 1u << UTIL_SIG_BITS;
+constexpr uint32_t ID_BITS = 22;
+constexpr uint32_t ID_MASK = (1u << ID_BITS) - 1;
+constexpr uint32_t UTIL_SAMPLE_STRIDE = 8;
+constexpr uint32_t UTIL_PRIOR = 4;
+constexpr uint32_t UTIL_MAX_RESOLVED = 1023;
+bool g_brrip = false;
+uint32_t g_brrip_ctr = 0;
+
+uint32_t util_useful[2][UTIL_SIGS];
+uint32_t util_resolved[2][UTIL_SIGS];
+
+uint32_t meta_id(uint32_t m) { return g_util ? (m & ID_MASK) : m; }
+uint32_t meta_sig(uint32_t m) { return m >> ID_BITS; }
+uint32_t meta_pack(uint16_t sig, uint32_t id) { return g_util ? ((static_cast<uint32_t>(sig) << ID_BITS) | id) : id; }
+
+uint16_t util_sig(uint64_t pc)
+{
+    const uint64_t x = pc ^ (pc >> UTIL_SIG_BITS) ^ (pc >> (2 * UTIL_SIG_BITS));
+    return static_cast<uint16_t>(x & (UTIL_SIGS - 1));
+}
+
+// Predicted utility of a signature in 1/4096 units; an unseen signature scores 1024.
+uint32_t util_score_of(uint32_t table, uint16_t sig)
+{
+    return (util_useful[table][sig] + 1) * 4096 / (util_resolved[table][sig] + UTIL_PRIOR);
+}
+
+// util_dual multiplies the scores of its two tables (still in 1/4096 units).
+uint32_t util_score(uint16_t sig)
+{
+    const uint32_t a = util_score_of(0, sig);
+    return g_util_dual ? a * util_score_of(1, sig) / 4096 : a;
+}
+
+void util_outcome(uint16_t sig, bool useful, uint32_t table = 0)
+{
+    util_resolved[table][sig]++;
+    if (useful)
+        util_useful[table][sig]++;
+    if (util_resolved[table][sig] > UTIL_MAX_RESOLVED) {
+        util_resolved[table][sig] >>= 1;
+        util_useful[table][sig] >>= 1;
+    }
+}
+
+// Oracle future: per trigger line, its useful lookups as (occurrence k, global index g).
+struct Future {
+    uint32_t occ = 0; // demands to this line seen so far in this run
+    std::vector<std::pair<uint32_t, uint32_t>> useful;
+};
+std::unordered_map<uint64_t, Future> g_future;
+uint64_t g_future_triggers = 0;
+
+uint32_t get_set_index(uint64_t line_addr)
+{
+    uint64_t x = line_addr;
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    return static_cast<uint32_t>(x) & (g_sets - 1);
+}
+
+bool load_future(const char* path)
+{
+    FILE* f = std::fopen(path, "rb");
+    if (!f)
+        return false;
+    uint32_t magic = 0, n = 0;
+    if (std::fread(&magic, 4, 1, f) != 1 || magic != 0x4f524331 || std::fread(&n, 4, 1, f) != 1) {
+        std::fclose(f);
+        return false;
+    }
+    g_future.reserve(n);
+    for (uint32_t i = 0; i < n; ++i) {
+        uint64_t line;
+        uint32_t cnt;
+        if (std::fread(&line, 8, 1, f) != 1 || std::fread(&cnt, 4, 1, f) != 1)
+            break;
+        Future& fu = g_future[line];
+        fu.useful.resize(cnt);
+        for (uint32_t j = 0; j < cnt; ++j) {
+            std::fread(&fu.useful[j].first, 4, 1, f);
+            std::fread(&fu.useful[j].second, 4, 1, f);
+        }
+    }
+    g_future_triggers = g_future.size();
+    std::fclose(f);
+    return true;
+}
+
+// Global demand index of this trigger's next useful lookup after now, or
+// UINT32_MAX if none.
+uint32_t next_useful(uint64_t trigger)
+{
+    auto it = g_future.find(trigger);
+    if (it == g_future.end())
+        return UINT32_MAX;
+    const Future& fu = it->second;
+    auto u = std::upper_bound(fu.useful.begin(), fu.useful.end(), std::make_pair(fu.occ, UINT32_MAX));
+    return u == fu.useful.end() ? UINT32_MAX : u->second;
+}
+
+// ---------------------------------------------------------------------------
+// Mockingjay (Shah, Jain, Lin, HPCA'22) metadata replacement, ported unchanged
+// from triangel.llc_pref except that the set count is a runtime value.
+// ---------------------------------------------------------------------------
+constexpr uint32_t MJ_HISTORY = 8;
+constexpr uint32_t MJ_GRANULARITY = 8;
+constexpr int MJ_INF_RD = NUM_WAYS * MJ_HISTORY - 1;
+constexpr int MJ_MAX_RD = MJ_INF_RD - 23;
+constexpr int MJ_INF_ETR = NUM_WAYS * MJ_HISTORY / MJ_GRANULARITY - 1;
+constexpr uint32_t MJ_RDP_SIZE = 2048;
+constexpr uint32_t MJ_SAMPLE_STRIDE = 8;
+constexpr uint32_t MJ_SUBSETS = NUM_WAYS;
+constexpr uint32_t MJ_SAMPLER_WAYS = 5;
+
+struct SamplerEntry {
+    bool valid = false;
+    uint64_t tag = 0;
+    uint32_t sig = 0;
+    uint32_t ts = 0;
+};
+
+int mj_rdp[MJ_RDP_SIZE];
+std::vector<uint32_t> mj_set_clock, mj_age_clock;
+std::vector<SamplerEntry> mj_sampler; // [sampled set][subset][way]
+
+uint32_t mj_signature(uint64_t pc, bool hit)
+{
+    const uint32_t x = (static_cast<uint32_t>(pc & 0x7FF) << 1) | (hit ? 1u : 0u);
+    return (x ^ (x >> 11)) & (MJ_RDP_SIZE - 1);
+}
+
+void mj_init()
+{
+    for (auto& v : mj_rdp)
+        v = -1;
+    mj_set_clock.assign(g_sets, 0);
+    mj_age_clock.assign(g_sets, 0);
+    mj_sampler.assign(static_cast<size_t>(g_sets / MJ_SAMPLE_STRIDE) * MJ_SUBSETS * MJ_SAMPLER_WAYS, SamplerEntry());
+}
+
+void mj_train(uint32_t sig, int sample)
+{
+    if (sample > MJ_INF_RD)
+        sample = MJ_INF_RD;
+    int& cur = mj_rdp[sig];
+    if (cur < 0)
+        cur = sample;
+    else if (sample > cur)
+        cur = std::min(cur + 1, MJ_INF_RD);
+    else if (sample < cur)
+        cur = cur - 1;
+}
+
+int mj_pred_etr(uint32_t sig)
+{
+    const int rd = mj_rdp[sig];
+    if (rd < 0)
+        return 0;
+    if (rd > MJ_MAX_RD)
+        return MJ_INF_ETR;
+    return std::min(rd / static_cast<int>(MJ_GRANULARITY), MJ_INF_ETR);
+}
+
+void mj_sample(uint32_t set, uint64_t tag, uint32_t sig)
+{
+    if (set % MJ_SAMPLE_STRIDE != 0)
+        return;
+    SamplerEntry* base = &mj_sampler[static_cast<size_t>(set / MJ_SAMPLE_STRIDE) * MJ_SUBSETS * MJ_SAMPLER_WAYS];
+    const uint32_t now = mj_set_clock[set];
+
+    for (uint32_t sub = 0; sub < MJ_SUBSETS; ++sub)
+        for (uint32_t w = 0; w < MJ_SAMPLER_WAYS; ++w) {
+            SamplerEntry& e = base[sub * MJ_SAMPLER_WAYS + w];
+            if (e.valid && now - e.ts > static_cast<uint32_t>(MJ_INF_RD)) {
+                mj_train(e.sig, MJ_INF_RD);
+                e.valid = false;
+            }
+        }
+
+    SamplerEntry* ways = base + (tag % MJ_SUBSETS) * MJ_SAMPLER_WAYS;
+    for (uint32_t w = 0; w < MJ_SAMPLER_WAYS; ++w) {
+        SamplerEntry& e = ways[w];
+        if (e.valid && e.tag == tag) {
+            mj_train(e.sig, static_cast<int>(now - e.ts));
+            e.sig = sig;
+            e.ts = now;
+            return;
+        }
+    }
+
+    SamplerEntry* slot = nullptr;
+    for (uint32_t w = 0; w < MJ_SAMPLER_WAYS; ++w)
+        if (!ways[w].valid) {
+            slot = &ways[w];
+            break;
+        }
+    if (!slot) {
+        slot = &ways[0];
+        for (uint32_t w = 0; w < MJ_SAMPLER_WAYS; ++w)
+            if (now - ways[w].ts > now - slot->ts)
+                slot = &ways[w];
+        mj_train(slot->sig, MJ_INF_RD);
+    }
+    slot->valid = true;
+    slot->tag = tag;
+    slot->sig = sig;
+    slot->ts = now;
+}
+
+uint32_t mj_access(uint32_t set, uint64_t tag, uint64_t pc, bool hit, int skip_way)
+{
+    const uint32_t sig = mj_signature(pc, hit);
+    mj_set_clock[set]++;
+    if (++mj_age_clock[set] == MJ_GRANULARITY) {
+        mj_age_clock[set] = 0;
+        for (uint32_t w = 0; w < NUM_WAYS; ++w) {
+            MetadataEntry& o = metadata_table[set][w];
+            const int mag = o.etr < 0 ? -o.etr : o.etr;
+            if (o.valid && static_cast<int>(w) != skip_way && mag < MJ_INF_ETR)
+                o.etr--;
+        }
+    }
+    mj_sample(set, tag, sig);
+    return sig;
+}
+
+void mj_hit(uint32_t set, uint32_t way, uint64_t pc)
+{
+    MetadataEntry& e = metadata_table[set][way];
+    const uint32_t sig = mj_access(set, e.trigger_addr, pc, true, static_cast<int>(way));
+    e.etr = static_cast<int16_t>(mj_pred_etr(sig));
+}
+
+// Returns the way to fill, or -1 to bypass (never, if bypassing is disabled).
+int mj_choose_victim(uint32_t set, uint64_t tag, uint64_t pc, int& pred_etr)
+{
+    const uint32_t sig = mj_access(set, tag, pc, false, -1);
+    pred_etr = mj_pred_etr(sig);
+
+    int victim = -1;
+    int best = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const int mag = e.etr < 0 ? -e.etr : e.etr;
+        if (mag > best || (mag == best && e.etr < 0)) {
+            best = mag;
+            victim = static_cast<int>(way);
+        }
+    }
+    if (g_mj_bypass && pred_etr > best)
+        return -1;
+    return victim;
+}
+
+void log_metadata_eviction(uint32_t entry_id, uint64_t hits, uint64_t utility)
+{
+    static std::ofstream csv_file("triangel_joint_dist.csv", std::ios::app);
+    if (csv_file.is_open())
+        csv_file << entry_id << "," << hits << "," << utility << "\n";
+}
+
+uint32_t find_srrip_victim(uint32_t set)
+{
+    while (true) {
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (!metadata_table[set][way].valid || metadata_table[set][way].rrpv == MAX_RRPV)
+                return way;
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].rrpv < MAX_RRPV)
+                metadata_table[set][way].rrpv++;
+    }
+}
+
+// Reuse future (policy oracle_reuse): per line, the global demand indices of all its demand accesses, in a CSR layout
+// sorted by line, plus how many of them this run has seen so far.
+struct ReuseFuture {
+    std::vector<uint64_t> lines;
+    std::vector<uint32_t> off, idx, occ;
+};
+ReuseFuture g_reuse;
+bool g_oracle_reuse = false;
+
+int reuse_slot(uint64_t line)
+{
+    auto it = std::lower_bound(g_reuse.lines.begin(), g_reuse.lines.end(), line);
+    return it != g_reuse.lines.end() && *it == line ? static_cast<int>(it - g_reuse.lines.begin()) : -1;
+}
+
+bool load_reuse(const char* path)
+{
+    FILE* f = std::fopen(path, "rb");
+    if (!f)
+        return false;
+    uint32_t magic = 0, n = 0;
+    if (std::fread(&magic, 4, 1, f) != 1 || magic != 0x4f524332 || std::fread(&n, 4, 1, f) != 1) {
+        std::fclose(f);
+        return false;
+    }
+    g_reuse.lines.reserve(n);
+    g_reuse.off.reserve(n + 1);
+    g_reuse.off.push_back(0);
+    for (uint32_t i = 0; i < n; ++i) {
+        uint64_t line;
+        uint32_t cnt;
+        if (std::fread(&line, 8, 1, f) != 1 || std::fread(&cnt, 4, 1, f) != 1)
+            break;
+        const size_t at = g_reuse.idx.size();
+        g_reuse.idx.resize(at + cnt);
+        if (std::fread(&g_reuse.idx[at], 4, cnt, f) != cnt)
+            break;
+        g_reuse.lines.push_back(line);
+        g_reuse.off.push_back(static_cast<uint32_t>(g_reuse.idx.size()));
+    }
+    std::fclose(f);
+    g_reuse.occ.assign(g_reuse.lines.size(), 0);
+    return !g_reuse.lines.empty();
+}
+
+// Global demand index of this trigger's next demand access after now, or UINT32_MAX if none.
+uint32_t next_lookup(uint64_t trigger)
+{
+    const int s = reuse_slot(trigger);
+    if (s < 0)
+        return UINT32_MAX;
+    const uint32_t cnt = g_reuse.off[s + 1] - g_reuse.off[s];
+    return g_reuse.occ[s] < cnt ? g_reuse.idx[g_reuse.off[s] + g_reuse.occ[s]] : UINT32_MAX;
+}
+
+// Oracle victim for inserting `trigger`: an invalid way, else the resident entry
+// whose next useful lookup is furthest; -1 = bypass.
+int oracle_victim(uint32_t set, uint64_t trigger)
+{
+    int victim = -1;
+    uint32_t far = 0;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const uint32_t nu = next_useful(e.trigger_addr);
+        if (victim < 0 || nu > far) {
+            far = nu;
+            victim = static_cast<int>(way);
+        }
+    }
+    if (next_useful(trigger) >= far)
+        return -1;
+    return victim;
+}
+
+// The same for oracle_reuse: the resident entry whose next lookup of any kind is furthest; -1 = bypass.
+int oracle_reuse_victim(uint32_t set, uint64_t trigger)
+{
+    int victim = -1;
+    uint32_t far = 0;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const uint32_t nl = next_lookup(e.trigger_addr);
+        if (victim < 0 || nl > far) {
+            far = nl;
+            victim = static_cast<int>(way);
+        }
+    }
+    if (next_lookup(trigger) >= far)
+        return -1;
+    return victim;
+}
+
+// Two bands per octave of predicted utility, so near-equal scores compare as ties.
+uint32_t util_band(uint16_t sig)
+{
+    const uint32_t v = util_score(sig);
+    uint32_t log = 0;
+    while ((v >> (log + 1)) != 0)
+        ++log;
+    return 2 * log + (log && ((v >> (log - 1)) & 1));
+}
+
+// Utility victim for inserting a trigger with signature `sig`: an invalid way, else the resident
+// entry in the lowest utility band (SRRIP order within the band); -1 = bypass.
+int util_victim(uint32_t set, uint16_t sig)
+{
+    uint32_t low = UINT32_MAX;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        low = std::min(low, util_band(e.sig));
+    }
+    if (g_util_bypass && set % UTIL_SAMPLE_STRIDE != 0 && util_band(sig) < low)
+        return -1;
+    while (true) {
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].rrpv == MAX_RRPV && util_band(metadata_table[set][way].sig) == low)
+                return static_cast<int>(way);
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].rrpv < MAX_RRPV)
+                metadata_table[set][way].rrpv++;
+    }
+}
+
+struct ShadowEntry {
+    bool valid = false;
+    bool confirmed = false;
+    bool orc = false; // diagnostics: oracle label when the entry entered the shadow
+    uint16_t sig = 0;
+    uint64_t trigger = 0;
+    uint64_t target = 0;
+    uint64_t stamp = 0;
+};
+
+// A Mockingjay-style sampler: every `stride`th set of the table has `ways` fully associative LRU
+// entries that see all training events of that set, and trains predictor table `table`.
+struct Shadow {
+    uint32_t ways = 0;
+    uint32_t stride = 8;
+    uint32_t table = 0;
+    uint64_t clock = 0;
+    std::vector<ShadowEntry> v;
+};
+Shadow g_sh[2];
+uint32_t g_num_shadows = 0;
+uint32_t g_degree = 1; // TRIANGEL_DEGREE
+
+// One training event (trigger -> target, trained by pc) seen in a sampled set. Each shadow entry
+// resolves once: useful when its pair first repeats, not useful if it is evicted unrepeated.
+void util_shadow_train(Shadow& sh, uint32_t set, uint64_t trigger, uint64_t target, uint64_t pc)
+{
+    ShadowEntry* ways = &sh.v[static_cast<size_t>(set / sh.stride) * sh.ways];
+    ++sh.clock;
+    ShadowEntry* slot = nullptr;
+    for (uint32_t w = 0; w < sh.ways; ++w) {
+        ShadowEntry& e = ways[w];
+        if (e.valid && e.trigger == trigger) {
+            if (e.target == target && !e.confirmed) {
+                e.confirmed = true;
+                util_outcome(e.sig, true, sh.table);
+                if (sh.table == 0)
+                    g_diag_conf[1][e.orc]++;
+            }
+            e.target = target;
+            e.stamp = sh.clock;
+            return;
+        }
+        if (!slot || !e.valid || (slot->valid && e.stamp < slot->stamp))
+            slot = &e;
+    }
+    if (slot->valid && !slot->confirmed) {
+        util_outcome(slot->sig, false, sh.table);
+        if (sh.table == 0)
+            g_diag_conf[0][slot->orc]++;
+    }
+    slot->valid = true;
+    slot->confirmed = false;
+    slot->orc = g_diag && next_useful(trigger) != UINT32_MAX;
+    slot->sig = util_sig(pc);
+    slot->trigger = trigger;
+    slot->target = target;
+    slot->stamp = sh.clock;
+}
+
+// ---------------------------------------------------------------------------
+// Prophet-style profile-guided hints (see the header comment): a profiling run counts outcomes per
+// training PC, a later `prof` run turns each PC's accuracy into an insertion bit and a level.
+// ---------------------------------------------------------------------------
+constexpr uint32_t PROF_LEVELS = 4;
+
+struct ProfCounters {
+    uint64_t inserted = 0, issued = 0, redundant = 0, useful = 0, wasted = 0;
+};
+struct ProfHint {
+    bool insert = true;
+    uint8_t level = 0;
+};
+
+bool g_prof = false;
+bool g_prof_out = false;
+double g_prof_elacc = 0.01;
+uint64_t g_stamp = 0;
+std::unordered_map<uint64_t, ProfCounters> g_prof_counters; // profiling run, by training PC
+std::vector<uint64_t> g_prof_id_pc;                         // profiling run: entry id -> training PC
+std::unordered_map<uint64_t, ProfHint> g_prof_hint;         // prof run, by training PC
+
+// Counters of the PC that created entry `id` (profiling runs only; ids are sequential there).
+ProfCounters& prof_counters_of(uint32_t id)
+{
+    return g_prof_counters[id < g_prof_id_pc.size() ? g_prof_id_pc[id] : 0];
+}
+
+bool load_profile(const char* path)
+{
+    std::ifstream f(path);
+    if (!f)
+        return false;
+    std::string line;
+    while (std::getline(f, line)) {
+        unsigned long long pc, ins, iss, red, use, was;
+        if (line.empty() || line[0] == '#' ||
+            std::sscanf(line.c_str(), "%llx %llu %llu %llu %llu %llu", &pc, &ins, &iss, &red, &use, &was) != 6)
+            continue;
+        const double acc = iss ? static_cast<double>(use) / static_cast<double>(iss) : 0.0;
+        ProfHint h;
+        h.insert = acc >= g_prof_elacc;
+        h.level = acc < g_prof_elacc ? 0
+                : static_cast<uint8_t>(std::min<double>(PROF_LEVELS - 1, (acc - g_prof_elacc) * PROF_LEVELS));
+        g_prof_hint[pc] = h;
+    }
+    return true;
+}
+
+// Victim for a hint-approved insertion: an invalid way, else the lowest-level resident, least
+// recently used among those.
+int prof_victim(uint32_t set)
+{
+    int victim = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        if (victim < 0 || e.level < metadata_table[set][victim].level ||
+            (e.level == metadata_table[set][victim].level && e.stamp < metadata_table[set][victim].stamp))
+            victim = static_cast<int>(way);
+    }
+    return victim;
+}
+
+// ---------------------------------------------------------------------------
+// Hawkeye (Jain and Lin, ISCA'16) as Triage's metadata replacement, after the CRC-2 code: a PC
+// predictor trained by OPTgen on sampled sets, 3-bit RRPVs, friendly/averse insertion.
+// ---------------------------------------------------------------------------
+constexpr uint32_t HK_MAX_RRPV = 7;
+constexpr uint32_t HK_PRED_SIZE = 2048;  // 11-bit PC hash
+constexpr uint8_t HK_CTR_MAX = 7;        // 3-bit counters
+constexpr uint8_t HK_CTR_INIT = 4;       // (1 + HK_CTR_MAX) / 2, set on first training
+constexpr uint32_t HK_SAMPLE_STRIDE = 8; // every 8th set feeds OPTgen
+constexpr uint32_t HK_VECTOR = 8 * NUM_WAYS;  // OPTgen occupancy vector: 128 quanta
+constexpr uint32_t HK_HISTORY = 8 * NUM_WAYS; // sampler history entries per sampled set
+
+struct HkHistEntry {
+    bool valid = false;
+    uint64_t tag = 0;
+    uint32_t last = 0; // quantum of the last access
+    uint16_t pc = 0;   // predictor index of the last access's PC
+};
+
+uint8_t hk_ctr[HK_PRED_SIZE];
+bool hk_trained[HK_PRED_SIZE];
+std::vector<uint32_t> hk_clock;      // [sampled set] current quantum
+std::vector<uint8_t> hk_occ;         // [sampled set][HK_VECTOR] occupancy
+std::vector<HkHistEntry> hk_hist;    // [sampled set][HK_HISTORY]
+uint64_t hk_opt_access = 0, hk_opt_reuse = 0, hk_opt_hit = 0; // sampled accesses, re-accesses in window, OPT hits
+uint64_t hk_ins = 0, hk_ins_friendly = 0;
+
+uint16_t hk_index(uint64_t pc)
+{
+    const uint64_t x = pc ^ (pc >> 11) ^ (pc >> 22) ^ (pc >> 33);
+    return static_cast<uint16_t>(x & (HK_PRED_SIZE - 1));
+}
+
+void hk_init()
+{
+    std::memset(hk_ctr, 0, sizeof hk_ctr);
+    std::memset(hk_trained, 0, sizeof hk_trained);
+    const size_t n = g_sets / HK_SAMPLE_STRIDE;
+    hk_clock.assign(n, 0);
+    hk_occ.assign(n * HK_VECTOR, 0);
+    hk_hist.assign(n * HK_HISTORY, HkHistEntry());
+}
+
+void hk_train(uint16_t idx, bool up)
+{
+    if (!hk_trained[idx]) {
+        hk_trained[idx] = true;
+        hk_ctr[idx] = HK_CTR_INIT;
+        return;
+    }
+    if (up && hk_ctr[idx] < HK_CTR_MAX)
+        hk_ctr[idx]++;
+    else if (!up && hk_ctr[idx] > 0)
+        hk_ctr[idx]--;
+}
+
+bool hk_friendly(uint16_t idx) { return !hk_trained[idx] || hk_ctr[idx] >= HK_CTR_INIT; }
+
+// OPTgen on a sampled set: one access to trigger `tag` by predictor index `pc`.
+void hk_optgen(uint32_t set, uint64_t tag, uint16_t pc)
+{
+    if (set % HK_SAMPLE_STRIDE != 0)
+        return;
+    const size_t s = set / HK_SAMPLE_STRIDE;
+    uint8_t* occ = &hk_occ[s * HK_VECTOR];
+    HkHistEntry* hist = &hk_hist[s * HK_HISTORY];
+    const uint32_t now = hk_clock[s]++;
+    if (g_roi)
+        hk_opt_access++;
+
+    HkHistEntry* slot = nullptr;
+    for (uint32_t i = 0; i < HK_HISTORY; ++i)
+        if (hist[i].valid && hist[i].tag == tag) {
+            slot = &hist[i];
+            break;
+        }
+    if (slot) {
+        if (now - slot->last < HK_VECTOR) {
+            bool opt_hit = true;
+            for (uint32_t q = slot->last; q != now; ++q)
+                if (occ[q % HK_VECTOR] >= NUM_WAYS) {
+                    opt_hit = false;
+                    break;
+                }
+            if (opt_hit)
+                for (uint32_t q = slot->last; q != now; ++q)
+                    occ[q % HK_VECTOR]++;
+            if (g_roi) {
+                hk_opt_reuse++;
+                hk_opt_hit += opt_hit;
+            }
+            hk_train(slot->pc, opt_hit);
+        } else {
+            hk_train(slot->pc, false);
+        }
+    } else {
+        // Allocate: an invalid entry, else the least recently accessed one, whose PC trains down.
+        for (uint32_t i = 0; i < HK_HISTORY; ++i) {
+            if (!hist[i].valid) {
+                slot = &hist[i];
+                break;
+            }
+            if (!slot || now - hist[i].last > now - slot->last)
+                slot = &hist[i];
+        }
+        if (slot->valid)
+            hk_train(slot->pc, false);
+    }
+    slot->valid = true;
+    slot->tag = tag;
+    slot->last = now;
+    slot->pc = pc;
+    occ[now % HK_VECTOR] = 0;
+}
+
+void hk_hit(uint32_t set, uint32_t way, uint64_t pc)
+{
+    MetadataEntry& e = metadata_table[set][way];
+    const uint16_t idx = hk_index(pc);
+    hk_optgen(set, e.trigger_addr, idx);
+    e.hk_rrpv = hk_friendly(idx) ? 0 : HK_MAX_RRPV;
+    e.hk_pc = idx;
+}
+
+// Victim for inserting `tag` (never bypasses); also feeds OPTgen. Returns the way; `friendly` is the
+// prediction for the inserting PC.
+int hk_choose_victim(uint32_t set, uint64_t tag, uint64_t pc, bool& friendly)
+{
+    const uint16_t idx = hk_index(pc);
+    hk_optgen(set, tag, idx);
+    friendly = hk_friendly(idx);
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (!metadata_table[set][way].valid)
+            return static_cast<int>(way);
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (metadata_table[set][way].hk_rrpv == HK_MAX_RRPV)
+            return static_cast<int>(way);
+    int victim = 0;
+    uint32_t max_rrpv = 0;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (metadata_table[set][way].hk_rrpv >= max_rrpv) {
+            max_rrpv = metadata_table[set][way].hk_rrpv;
+            victim = static_cast<int>(way);
+        }
+    hk_train(metadata_table[set][victim].hk_pc, false); // evicting a line predicted friendly
+    return victim;
+}
+
+// Sets the RRPV of a just-inserted entry and ages the other friendly entries of its set.
+void hk_insert(uint32_t set, uint32_t way, uint64_t pc, bool friendly)
+{
+    MetadataEntry& e = metadata_table[set][way];
+    e.hk_pc = hk_index(pc);
+    if (g_roi) {
+        hk_ins++;
+        hk_ins_friendly += friendly;
+    }
+    if (!friendly) {
+        e.hk_rrpv = HK_MAX_RRPV;
+        return;
+    }
+    for (uint32_t w = 0; w < NUM_WAYS; ++w) {
+        MetadataEntry& o = metadata_table[set][w];
+        if (w != way && o.valid && o.hk_rrpv < HK_MAX_RRPV - 1)
+            o.hk_rrpv++;
+    }
+    e.hk_rrpv = 0;
+}
+
+// ---------------------------------------------------------------------------
+// mj_util: Mockingjay's ETR combined with the util_sampled predictor. Keep-priority is
+// util_score / (|etr| + 1); a < b is decided exactly as sa * (|eb| + 1) < sb * (|ea| + 1).
+// ---------------------------------------------------------------------------
+bool mju_lower(uint64_t sa, int ea, uint64_t sb, int eb)
+{
+    return sa * static_cast<uint64_t>(eb + 1) < sb * static_cast<uint64_t>(ea + 1);
+}
+
+int mj_util_choose_victim(uint32_t set, uint64_t tag, uint64_t pc, int& pred_etr)
+{
+    const uint32_t sig = mj_access(set, tag, pc, false, -1);
+    pred_etr = mj_pred_etr(sig);
+
+    int victim = -1;
+    uint64_t vs = 0;
+    int vm = 0;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const uint64_t s = util_score(e.sig);
+        const int mag = e.etr < 0 ? -e.etr : e.etr;
+        bool better = victim < 0 || mju_lower(s, mag, vs, vm);
+        if (!better && !mju_lower(vs, vm, s, mag)) { // equal priority
+            if (mag > vm)
+                better = true;
+            else if (mag == vm && e.etr < 0 && metadata_table[set][victim].etr >= 0)
+                better = true;
+        }
+        if (better) {
+            victim = static_cast<int>(way);
+            vs = s;
+            vm = mag;
+        }
+    }
+    if (set % UTIL_SAMPLE_STRIDE != 0 && mju_lower(util_score(util_sig(pc)), pred_etr, vs, vm))
+        return -1;
+    return victim;
+}
+
+// Finds (or allocates) the entry for a trigger and returns (set, way); set ==
+// g_sets means the insertion was bypassed.
+std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, uint64_t pc, bool roi)
+{
+    const uint32_t set = get_set_index(trigger_addr);
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == trigger_addr) {
+            if (g_mj || g_mj_util)
+                mj_hit(set, way, pc);
+            else if (g_hawkeye)
+                hk_hit(set, way, pc);
+            return {set, way};
+        }
+
+    int chosen;
+    int pred_etr = 0;
+    bool hk_friendly_ins = false;
+    if (g_hawkeye) {
+        chosen = hk_choose_victim(set, trigger_addr, pc, hk_friendly_ins);
+    } else if (g_mj_util) {
+        chosen = mj_util_choose_victim(set, trigger_addr, pc, pred_etr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+    } else if (g_mj) {
+        chosen = mj_choose_victim(set, trigger_addr, pc, pred_etr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+    } else if (g_util) {
+        const uint16_t sig = util_sig(pc);
+        if (g_util_oracle_train)
+            util_outcome(sig, next_useful(trigger_addr) != UINT32_MAX);
+        chosen = util_victim(set, sig);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+    } else if (g_prof) {
+        const auto h = g_prof_hint.find(pc);
+        if (h != g_prof_hint.end() && !h->second.insert) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+        chosen = prof_victim(set);
+    } else if (g_oracle_reuse) {
+        chosen = oracle_reuse_victim(set, trigger_addr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+    } else if (g_oracle) {
+        chosen = oracle_victim(set, trigger_addr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {g_sets, 0};
+        }
+    } else {
+        chosen = static_cast<int>(find_srrip_victim(set));
+    }
+    const uint32_t way = static_cast<uint32_t>(chosen);
+    MetadataEntry& victim = metadata_table[set][way];
+    if (victim.valid) {
+        if (roi)
+            log_metadata_eviction(victim.entry_id, victim.hit_count, victim.utility_count);
+        entry_location.erase(victim.entry_id);
+    }
+    victim = MetadataEntry{};
+    victim.valid = true;
+    victim.trigger_addr = trigger_addr;
+    victim.rrpv = (g_brrip && (++g_brrip_ctr & 31) != 0) ? MAX_RRPV : MAX_RRPV - 1;
+    victim.etr = static_cast<int16_t>(pred_etr);
+    victim.sig = util_sig(pc);
+    victim.entry_id = g_next_entry_id++;
+    if (g_util && g_next_entry_id > ID_MASK)
+        g_next_entry_id = 1;
+    victim.pc = pc;
+    victim.stamp = ++g_stamp;
+    if (g_prof) {
+        const auto h = g_prof_hint.find(pc);
+        victim.level = h == g_prof_hint.end() ? 0 : h->second.level;
+    }
+    if (g_prof_out) {
+        if (g_prof_id_pc.size() <= victim.entry_id)
+            g_prof_id_pc.resize(victim.entry_id + 1, 0);
+        g_prof_id_pc[victim.entry_id] = pc;
+        g_prof_counters[pc].inserted++;
+    }
+    if (g_hawkeye)
+        hk_insert(set, way, pc, hk_friendly_ins);
+    entry_location[victim.entry_id] = {set, static_cast<uint8_t>(way)};
+    return {set, way};
+}
+
+} // namespace
+
+void CACHE::llc_prefetcher_initialize()
+{
+    if (const char* v = std::getenv("TRIANGEL_SETS"))
+        g_sets = static_cast<uint32_t>(std::atoi(v));
+    const char* pol = std::getenv("TRIANGEL_POLICY");
+    g_oracle = pol && !std::strcmp(pol, "oracle");
+    g_util = pol && !std::strncmp(pol, "util", 4);
+    g_util_bypass = !(g_util && std::strstr(pol, "nobypass"));
+    g_util_oracle_train = pol && !std::strcmp(pol, "util_oracle");
+    g_util_direct = pol && (!std::strcmp(pol, "util") || !std::strcmp(pol, "util_nobypass"));
+    g_util_dual = pol && (!std::strcmp(pol, "util_dual") || !std::strcmp(pol, "util_dual_nobypass"));
+    g_util_sampled = g_util_dual || (pol && (!std::strcmp(pol, "util_sampled") || !std::strcmp(pol, "util_sampled_nobypass")));
+    g_diag = std::getenv("TRIANGEL_DIAG") != nullptr;
+    g_need_future = g_oracle || g_util_oracle_train || g_diag;
+    g_hawkeye = pol && !std::strcmp(pol, "hawkeye");
+    g_mj_util = pol && !std::strcmp(pol, "mj_util");
+    if (g_mj_util)
+        g_util = g_util_sampled = true; // shadow predictor, packed metadata words, util stats
+    g_mj = pol && (!std::strcmp(pol, "mj") || !std::strcmp(pol, "mj_nobypass"));
+    g_mj_bypass = !(pol && !std::strcmp(pol, "mj_nobypass"));
+    g_oracle_reuse = pol && !std::strcmp(pol, "oracle_reuse");
+    g_prof = pol && !std::strcmp(pol, "prof");
+    g_prof_out = std::getenv("TRIANGEL_PROFILE_OUT") != nullptr;
+    if (const char* v = std::getenv("TRIANGEL_PROF_ELACC"))
+        g_prof_elacc = std::atof(v);
+    if (g_util && !g_util_direct && !g_util_sampled && !g_util_oracle_train) {
+        cout << "unknown TRIANGEL_POLICY " << pol << endl;
+        std::exit(1);
+    }
+    if (pol && !g_oracle && !g_oracle_reuse && !g_mj && !g_util && !g_prof && !g_hawkeye && std::strcmp(pol, "srrip")) {
+        cout << "unknown TRIANGEL_POLICY " << pol << endl;
+        std::exit(1);
+    }
+    if (g_oracle_reuse) {
+        const char* path = std::getenv("ORACLE_REUSE");
+        if (!path || !load_reuse(path)) {
+            cout << "oracle_reuse needs a readable ORACLE_REUSE file" << endl;
+            std::exit(1);
+        }
+    }
+    if (g_prof) {
+        const char* path = std::getenv("TRIANGEL_PROFILE");
+        if (!path || !load_profile(path)) {
+            cout << "prof needs a readable TRIANGEL_PROFILE file" << endl;
+            std::exit(1);
+        }
+    }
+    if (g_sets == 0 || (g_sets & (g_sets - 1))) {
+        cout << "TRIANGEL_SETS must be a power of two" << endl;
+        std::exit(1);
+    }
+    metadata_table = new MetadataEntry[g_sets][NUM_WAYS];
+    if (g_mj || g_mj_util)
+        mj_init();
+    if (g_hawkeye)
+        hk_init();
+    g_sh[0].ways = 64;
+    g_sh[0].stride = 8;
+    g_sh[1].ways = 256;
+    g_sh[1].stride = 64;
+    g_sh[1].table = 1;
+    if (const char* v = std::getenv("TRIANGEL_SHADOW_WAYS"))
+        g_sh[0].ways = static_cast<uint32_t>(std::atoi(v));
+    if (const char* v = std::getenv("TRIANGEL_SHADOW_STRIDE"))
+        g_sh[0].stride = static_cast<uint32_t>(std::atoi(v));
+    if (const char* v = std::getenv("TRIANGEL_LONG_WAYS"))
+        g_sh[1].ways = static_cast<uint32_t>(std::atoi(v));
+    if (const char* v = std::getenv("TRIANGEL_LONG_STRIDE"))
+        g_sh[1].stride = static_cast<uint32_t>(std::atoi(v));
+    if (const char* v = std::getenv("TRIANGEL_DEGREE"))
+        g_degree = static_cast<uint32_t>(std::atoi(v));
+    if (g_degree == 0 || (g_degree > 1 && (g_oracle || g_oracle_reuse || g_util_oracle_train))) {
+        cout << "TRIANGEL_DEGREE must be positive and 1 with the oracle policies" << endl;
+        std::exit(1);
+    }
+    if (const char* v = std::getenv("TRIANGEL_INSERT"))
+        g_brrip = g_util && !std::strcmp(v, "brrip");
+    if (g_util_sampled) {
+        g_num_shadows = g_util_dual ? 2 : 1;
+        for (uint32_t k = 0; k < g_num_shadows; ++k) {
+            if (g_sh[k].ways == 0 || g_sh[k].stride == 0) {
+                cout << "shadow ways and stride must be positive" << endl;
+                std::exit(1);
+            }
+            g_sh[k].v.assign(static_cast<size_t>(g_sets / g_sh[k].stride + 1) * g_sh[k].ways, ShadowEntry());
+        }
+    }
+    if (g_need_future) {
+        const char* path = std::getenv("ORACLE_FUTURE");
+        if (!path || !load_future(path)) {
+            cout << "this policy needs a readable ORACLE_FUTURE file" << endl;
+            std::exit(1);
+        }
+    }
+    cout << "LLC Triangel-style temporal prefetcher: " << g_sets << " sets, " << NUM_WAYS
+         << " ways, " << (g_hawkeye ? "Hawkeye (Triage)" : g_mj_util ? "Mockingjay x utility (mj_util, sampled-shadow-trained)" : g_oracle ? "oracle" : g_oracle_reuse ? "oracle over all lookups (reuse)" : g_mj ? (g_mj_bypass ? "Mockingjay" : "Mockingjay without bypass")
+                : g_util ? (g_util_oracle_train ? "utility predictor (oracle-trained)" : g_util_sampled ? "utility predictor (sampled-shadow-trained)" : "utility predictor (outcome-trained)")
+                : g_prof ? "Prophet-style profile-guided"
+                : "SRRIP") << " metadata replacement";
+    if (g_prof)
+        cout << " (" << g_prof_hint.size() << " PCs profiled, ELACC " << g_prof_elacc << ")";
+    if (g_prof_out)
+        cout << " (profiling run, counters to " << std::getenv("TRIANGEL_PROFILE_OUT") << ")";
+    if (g_need_future)
+        cout << " (" << g_future_triggers << " triggers with future)";
+    if (g_util_sampled)
+    {
+        cout << " [shadow " << g_sh[0].ways << " ways x " << (g_sets / g_sh[0].stride) << " sampled sets";
+        if (g_util_dual)
+            cout << ", long shadow " << g_sh[1].ways << " ways x " << (g_sets / g_sh[1].stride) << " sampled sets";
+        cout << (g_brrip ? ", BRRIP insertion" : "") << "]";
+    }
+    if (g_degree > 1)
+        cout << " [degree " << g_degree << "]";
+    cout << endl;
+
+    std::ofstream csv_file("triangel_joint_dist.csv", std::ios::trunc);
+    if (csv_file.is_open())
+        csv_file << "entry_id,hit_count,utility_count\n";
+}
+
+uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache_hit,
+                                        uint8_t type, uint32_t metadata_in)
+{
+    const bool roi = warmup_complete[cpu];
+    g_roi = roi;
+    if (type == PREFETCH) {
+        // A prefetch that hits the LLC found its line already resident: no fill, no later demand credit.
+        if (cache_hit && metadata_in) {
+            if (roi)
+                g_stats.redundant++;
+            if (g_util_direct)
+                util_outcome(static_cast<uint16_t>(meta_sig(metadata_in)), false);
+            if (g_prof_out)
+                prof_counters_of(meta_id(metadata_in)).redundant++;
+        }
+        return metadata_in;
+    }
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    g_demand_index++;
+    if (g_need_future) {
+        auto f = g_future.find(line_addr);
+        if (f != g_future.end())
+            f->second.occ++;
+    }
+    if (g_oracle_reuse) {
+        const int slot = reuse_slot(line_addr);
+        if (slot >= 0)
+            g_reuse.occ[slot]++;
+    }
+
+    if (cache_hit) {
+        auto pending = line_to_entry_id.find(line_addr);
+        if (pending != line_to_entry_id.end()) {
+            const uint32_t owner_id = meta_id(pending->second);
+            if (g_util_direct)
+                util_outcome(static_cast<uint16_t>(meta_sig(pending->second)), true);
+            if (g_prof_out)
+                prof_counters_of(owner_id).useful++;
+            bool credited = false;
+            if (roi)
+                g_stats.useful_prefetches++;
+            auto loc = entry_location.find(owner_id);
+            if (loc != entry_location.end()) {
+                MetadataEntry& owner = metadata_table[loc->second.first][loc->second.second];
+                if (owner.valid && owner.entry_id == owner_id) {
+                    if (roi)
+                        owner.utility_count++;
+                    credited = true;
+                }
+            }
+            if (!credited && roi)
+                g_stats.orphaned_hits++;
+            line_to_entry_id.erase(pending);
+        }
+    }
+
+    if (!cache_hit) {
+        TrainingEntry& t = training_table[ip % TRAINING_ENTRIES];
+        if (t.valid && t.pc == ip && t.last_miss_line != line_addr) {
+            for (uint32_t k = 0; k < g_num_shadows; ++k)
+                if (get_set_index(t.last_miss_line) % g_sh[k].stride == 0)
+                    util_shadow_train(g_sh[k], get_set_index(t.last_miss_line), t.last_miss_line, line_addr, t.pc);
+            auto loc = find_or_allocate(t.last_miss_line, t.pc, roi);
+            if (loc.first != g_sets)
+                metadata_table[loc.first][loc.second].target_addr = line_addr;
+        }
+        t.pc = ip;
+        t.last_miss_line = line_addr;
+        t.valid = true;
+    }
+
+    if (roi)
+        g_stats.metadata_lookups++;
+
+    const uint32_t set = get_set_index(line_addr);
+    int hit_way = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == line_addr) {
+            hit_way = static_cast<int>(way);
+            break;
+        }
+    }
+
+    if (hit_way != -1) {
+        MetadataEntry& entry = metadata_table[set][hit_way];
+        if (g_mj || g_mj_util)
+            mj_hit(set, hit_way, ip);
+        else if (g_hawkeye)
+            hk_hit(set, hit_way, ip);
+        else
+            entry.rrpv = 0;
+        entry.stamp = ++g_stamp;
+
+        if (roi) {
+            g_stats.metadata_hits++;
+            entry.hit_count++;
+        }
+        if (entry.target_addr != 0 && entry.target_addr != line_addr) {
+            const uint64_t pf_addr = entry.target_addr << LOG2_BLOCK_SIZE;
+            const bool issued = prefetch_line_xpage(ip, addr, pf_addr, FILL_LLC, meta_pack(entry.sig, entry.entry_id));
+            if (issued && roi)
+                g_stats.prefetches_issued++;
+            if (issued && g_prof_out)
+                g_prof_counters[entry.pc].issued++;
+        }
+        // Triage-style chain: look up the target as a trigger and prefetch its target too.
+        uint64_t cur = entry.target_addr;
+        for (uint32_t d = 1; d < g_degree && cur != 0 && cur != line_addr; ++d) {
+            const uint32_t cs = get_set_index(cur);
+            int cw = -1;
+            for (uint32_t way = 0; way < NUM_WAYS; ++way)
+                if (metadata_table[cs][way].valid && metadata_table[cs][way].trigger_addr == cur) {
+                    cw = static_cast<int>(way);
+                    break;
+                }
+            if (cw < 0)
+                break;
+            MetadataEntry& e = metadata_table[cs][cw];
+            if (g_mj || g_mj_util)
+                mj_hit(cs, cw, ip);
+            else if (g_hawkeye)
+                hk_hit(cs, cw, ip);
+            else
+                e.rrpv = 0;
+            e.stamp = ++g_stamp;
+            if (roi) {
+                g_stats.metadata_lookups++;
+                g_stats.metadata_hits++;
+                e.hit_count++;
+            }
+            if (e.target_addr == 0 || e.target_addr == cur)
+                break;
+            if (!prefetch_line_xpage(ip, addr, e.target_addr << LOG2_BLOCK_SIZE, FILL_LLC, meta_pack(e.sig, e.entry_id)))
+                break;
+            if (roi)
+                g_stats.prefetches_issued++;
+            if (g_prof_out)
+                g_prof_counters[e.pc].issued++;
+            cur = e.target_addr;
+        }
+    }
+
+    return metadata_in;
+}
+
+uint32_t CACHE::llc_prefetcher_cache_fill(uint64_t addr, uint32_t set, uint32_t way,
+                                           uint8_t prefetch, uint64_t evicted_addr,
+                                           uint32_t metadata_in)
+{
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    const uint64_t evicted_line = evicted_addr >> LOG2_BLOCK_SIZE;
+    auto stale = line_to_entry_id.find(evicted_line);
+    if (stale != line_to_entry_id.end()) {
+        if (warmup_complete[cpu])
+            g_stats.wasted++;
+        if (g_util_direct)
+            util_outcome(static_cast<uint16_t>(meta_sig(stale->second)), false);
+        if (g_prof_out)
+            prof_counters_of(meta_id(stale->second)).wasted++;
+        line_to_entry_id.erase(stale);
+    }
+    if (prefetch)
+        line_to_entry_id[line_addr] = metadata_in;
+    return metadata_in;
+}
+
+void CACHE::llc_prefetcher_final_stats()
+{
+    for (uint32_t set = 0; set < g_sets; ++set)
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].valid)
+                log_metadata_eviction(metadata_table[set][way].entry_id,
+                                       metadata_table[set][way].hit_count,
+                                       metadata_table[set][way].utility_count);
+
+    const double hit_rate = g_stats.metadata_lookups
+        ? 100.0 * g_stats.metadata_hits / g_stats.metadata_lookups : 0.0;
+    const double utility = g_stats.metadata_hits
+        ? 100.0 * g_stats.useful_prefetches / g_stats.metadata_hits : 0.0;
+
+    cout << "LLC Triangel metadata utility" << endl;
+    cout << "  METADATA_LOOKUPS: " << g_stats.metadata_lookups
+         << "  METADATA_HITS: " << g_stats.metadata_hits
+         << "  HIT_RATE: " << hit_rate << "%" << endl;
+    cout << "  PREFETCHES_ISSUED: " << g_stats.prefetches_issued
+         << "  USEFUL_PREFETCHES: " << g_stats.useful_prefetches
+         << "  ORPHANED_HITS: " << g_stats.orphaned_hits
+         << "  UTILITY_PER_METADATA_HIT: " << utility << "%" << endl;
+    cout << "  METADATA_BYPASSES: " << g_stats.bypasses << endl;
+    cout << "  PREFETCH_REDUNDANT: " << g_stats.redundant
+         << "  PREFETCH_WASTED_EVICT: " << g_stats.wasted << endl;
+    cout << "  HIT_UTILITY_GAP: " << (hit_rate - utility) << " percentage_points" << endl;
+    if (g_util) {
+        // Spread of the predictor's scores over signatures that have been resolved at least 8 times.
+        uint32_t seen = 0, bands[26] = {};
+        for (uint32_t i = 0; i < UTIL_SIGS; ++i)
+            if (util_resolved[0][i] >= 8) {
+                ++seen;
+                bands[std::min(25u, util_band(static_cast<uint16_t>(i)))]++;
+            }
+        cout << "  PRED_SIGNATURES_TRAINED: " << seen << " bands:";
+        for (uint32_t b = 0; b < 26; ++b)
+            if (bands[b])
+                cout << " " << b << ":" << bands[b];
+        cout << endl;
+    }
+    if (g_hawkeye) {
+        // Measured over the region of interest.
+        cout << "  HAWKEYE_OPTGEN: sampled_accesses " << hk_opt_access << " reaccesses_in_window " << hk_opt_reuse
+             << " opt_hits " << hk_opt_hit << " OPT_HIT_RATE: "
+             << (hk_opt_access ? 100.0 * hk_opt_hit / hk_opt_access : 0.0) << "%"
+             << " (of reaccesses " << (hk_opt_reuse ? 100.0 * hk_opt_hit / hk_opt_reuse : 0.0) << "%)"
+             << "  INSERTIONS: " << hk_ins << " FRIENDLY_FRACTION: "
+             << (hk_ins ? 100.0 * hk_ins_friendly / hk_ins : 0.0) << "%" << endl;
+    }
+    if (g_prof_out) {
+        // Whole run, warmup included: this is the profile a later `prof` run reads.
+        std::vector<uint64_t> pcs;
+        for (const auto& kv : g_prof_counters)
+            pcs.push_back(kv.first);
+        std::sort(pcs.begin(), pcs.end());
+        std::ofstream out(std::getenv("TRIANGEL_PROFILE_OUT"), std::ios::trunc);
+        out << "# pc(hex) inserted issued redundant useful wasted\n";
+        for (uint64_t pc : pcs) {
+            const ProfCounters& c = g_prof_counters[pc];
+            char buf[160];
+            std::snprintf(buf, sizeof buf, "%llx %llu %llu %llu %llu %llu\n", static_cast<unsigned long long>(pc),
+                          static_cast<unsigned long long>(c.inserted), static_cast<unsigned long long>(c.issued),
+                          static_cast<unsigned long long>(c.redundant), static_cast<unsigned long long>(c.useful),
+                          static_cast<unsigned long long>(c.wasted));
+            out << buf;
+        }
+        cout << "  PROFILE_PCS_WRITTEN: " << pcs.size() << endl;
+    }
+    if (g_diag)
+        cout << "  SHADOW_VS_ORACLE: shadow_useful&oracle_useful " << g_diag_conf[1][1]
+             << " shadow_useful&oracle_not " << g_diag_conf[1][0]
+             << " shadow_not&oracle_useful " << g_diag_conf[0][1]
+             << " shadow_not&oracle_not " << g_diag_conf[0][0] << endl;
+}

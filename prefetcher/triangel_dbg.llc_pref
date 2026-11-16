@@ -1,0 +1,497 @@
+#include <cstdint>
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <unordered_map>
+#include <utility>
+#include "cache.h"
+
+// Triangel-style LLC temporal prefetcher: a compact trigger->target
+// correlation table with SRRIP metadata replacement, instrumented to record
+// each metadata entry's lifetime hit count against the *downstream* useful
+// prefetch count it actually produced. That per-entry (hit_count,
+// utility_count) pair, dumped to triangel_joint_dist.csv on eviction, is the
+// joint-distribution data for the ACA project's Stage 1 mismatch measurement.
+namespace {
+
+constexpr uint32_t NUM_SETS = 256;
+constexpr uint32_t NUM_WAYS = 16;
+constexpr uint32_t MAX_RRPV = 3; // SRRIP default max RRPV
+
+struct MetadataEntry {
+    bool valid = false;
+    uint64_t trigger_addr = 0;
+    uint64_t target_addr = 0;
+    uint32_t rrpv = MAX_RRPV;
+    int16_t etr = 0; // Mockingjay estimated time remaining until next reuse
+
+    uint32_t entry_id = 0;
+    uint64_t hit_count = 0;
+    uint64_t utility_count = 0;
+};
+
+struct Stats {
+    uint64_t metadata_lookups = 0;
+    uint64_t metadata_hits = 0;
+    uint64_t prefetches_issued = 0;
+    uint64_t useful_prefetches = 0;
+    uint64_t bypasses = 0; // Mockingjay insertions skipped as predicted-dead
+    uint64_t orphaned_hits = 0; // useful, but the owning entry was evicted first (subset of useful_prefetches, not separate from it)
+};
+
+MetadataEntry metadata_table[NUM_SETS][NUM_WAYS];
+Stats g_stats;
+uint32_t g_next_entry_id = 1;
+uint64_t g_demand_index = 0; // matches the record index of results_oracle's stream (demand events only)
+std::ofstream g_issue_log;
+
+// Per-PC "last miss line" register (mirrors the L1D version's TrainingEntry
+// table): correlates "whatever LLC miss followed a miss at this PC last
+// time". A single global register would interleave unrelated miss streams
+// from different call sites into meaningless trigger->target noise; keying
+// by PC is the standard, minimal way temporal prefetchers avoid that.
+//
+// Trained on the *miss* sequence only (mirroring Triage/Triangel and every
+// other address-correlating temporal prefetcher): an address that already
+// hits in the LLC doesn't need a prefetch, so learning "hit A -> hit B"
+// adjacencies just teaches the table to re-request lines that are already
+// resident, which can never register as useful.
+constexpr uint32_t TRAINING_ENTRIES = 1024;
+struct TrainingEntry {
+    uint64_t pc = 0;
+    uint64_t last_miss_line = 0;
+    bool valid = false;
+};
+TrainingEntry training_table[TRAINING_ENTRIES];
+
+// entry_id -> (set, way) of its current physical slot. The table isn't
+// addressable by entry_id directly, and a linear scan per demand hit would
+// be far too slow, so this side-table gives O(1) attribution instead.
+std::unordered_map<uint32_t, std::pair<uint16_t, uint8_t>> entry_location;
+
+// resident line address -> entry_id of the metadata entry whose prefetch
+// filled it. Populated at cache-fill time (not issue time), so a prefetch
+// that's issued but never actually completes a fill is never credited.
+std::unordered_map<uint64_t, uint32_t> line_to_entry_id;
+
+// Bit-mixing hash (MurmurHash3 finalizer) instead of a plain modulo: a raw
+// `line_addr % NUM_SETS` aliases badly on the power-of-two strides real
+// programs are full of (arrays of structs, page-aligned allocations),
+// clustering allocations/evictions into a biased subset of sets. NUM_SETS
+// is a power of two, so `& (NUM_SETS - 1)` is the masking equivalent of `%`.
+uint32_t get_set_index(uint64_t line_addr)
+{
+    uint64_t x = line_addr;
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    return static_cast<uint32_t>(x) & (NUM_SETS - 1);
+}
+
+// ---------------------------------------------------------------------------
+// Mockingjay metadata replacement (Shah, Jain, Lin: "Effective Mimicry of
+// Belady's MIN Policy", HPCA'22, Sec. III), applied to this metadata table in
+// place of the LLC. It predicts each entry's reuse distance (in accesses to
+// its own set) with a PC-signature-indexed reuse distance predictor (RDP)
+// trained from a Sampled Cache of recent triggers; each resident entry keeps
+// an ETR (estimated time remaining, one tick per MJ_GRANULARITY set accesses,
+// continuing below 0 once overdue); the victim is the entry with the largest
+// |ETR|, ties going to negative ETR; an insertion whose predicted ETR exceeds
+// every resident entry's is bypassed.
+// Parameters follow the paper's 16-way config: history 8x ways, INF_RD=127,
+// MAX_RD=104, INF_ETR=15, f=8, RDP of 2^11 entries, TD rate 1/16.
+// Not applicable here: writebacks, and the Flex-MIN prefetch-bit/x2 penalty
+// (the metadata table is only accessed by demand traffic). The number of
+// sampled sets (32 of 256) is scaled for the smaller table.
+// ---------------------------------------------------------------------------
+constexpr bool USE_MOCKINGJAY = false; // false => SRRIP metadata replacement
+
+constexpr uint32_t MJ_HISTORY = 8;
+constexpr uint32_t MJ_GRANULARITY = 8;
+constexpr int MJ_INF_RD = NUM_WAYS * MJ_HISTORY - 1;                 // 127
+constexpr int MJ_MAX_RD = MJ_INF_RD - 23;                            // 104
+constexpr int MJ_INF_ETR = NUM_WAYS * MJ_HISTORY / MJ_GRANULARITY - 1; // 15
+constexpr uint32_t MJ_RDP_SIZE = 2048;                               // 11-bit signature
+constexpr uint32_t MJ_SAMPLE_STRIDE = 8;
+constexpr uint32_t MJ_NUM_SAMPLED = NUM_SETS / MJ_SAMPLE_STRIDE;     // 32
+constexpr uint32_t MJ_SUBSETS = NUM_WAYS;                            // 16 sub-sets per sampled set
+constexpr uint32_t MJ_SAMPLER_WAYS = 5;                              // 5 x 16 = 80 tags per sampled set
+
+struct SamplerEntry {
+    bool valid = false;
+    uint64_t tag = 0;
+    uint32_t sig = 0;
+    uint32_t ts = 0;
+};
+
+int mj_rdp[MJ_RDP_SIZE]; // -1 = signature not yet seen
+bool mj_rdp_init = false;
+uint32_t mj_set_clock[NUM_SETS];     // set-access timestamp
+uint32_t mj_age_clock[NUM_SETS];     // 0..MJ_GRANULARITY-1 aging clock
+SamplerEntry mj_sampler[MJ_NUM_SAMPLED][MJ_SUBSETS][MJ_SAMPLER_WAYS];
+
+// 11-bit signature: low 11 PC bits combined with the hit/miss bit (here: the
+// entry was already resident vs. being inserted).
+uint32_t mj_signature(uint64_t pc, bool hit)
+{
+    const uint32_t x = (static_cast<uint32_t>(pc & 0x7FF) << 1) | (hit ? 1u : 0u);
+    return (x ^ (x >> 11)) & (MJ_RDP_SIZE - 1);
+}
+
+void mj_init()
+{
+    for (auto& v : mj_rdp)
+        v = -1;
+    mj_rdp_init = true;
+}
+
+// Temporal-difference update: move by w = min(1, |diff|/16), which for an
+// integer counter is a +/-1 nudge toward the sample.
+void mj_train(uint32_t sig, int sample)
+{
+    if (sample > MJ_INF_RD)
+        sample = MJ_INF_RD;
+    int& cur = mj_rdp[sig];
+    if (cur < 0)
+        cur = sample;
+    else if (sample > cur)
+        cur = std::min(cur + 1, MJ_INF_RD);
+    else if (sample < cur)
+        cur = cur - 1;
+}
+
+int mj_pred_etr(uint32_t sig)
+{
+    const int rd = mj_rdp[sig];
+    if (rd < 0)
+        return 0;
+    if (rd > MJ_MAX_RD)
+        return MJ_INF_ETR; // treated as a scan
+    return std::min(rd / static_cast<int>(MJ_GRANULARITY), MJ_INF_ETR);
+}
+
+// Sampled Cache: records this access in a sampled set and trains the RDP with
+// the observed reuse distance. Tags not reused within the history window are
+// trained as scans (INF_RD).
+void mj_sample(uint32_t set, uint64_t tag, uint32_t sig)
+{
+    if (set % MJ_SAMPLE_STRIDE != 0)
+        return;
+    auto& sub_sets = mj_sampler[set / MJ_SAMPLE_STRIDE];
+    const uint32_t now = mj_set_clock[set];
+
+    for (auto& sub : sub_sets)
+        for (auto& e : sub)
+            if (e.valid && now - e.ts > static_cast<uint32_t>(MJ_INF_RD)) {
+                mj_train(e.sig, MJ_INF_RD);
+                e.valid = false;
+            }
+
+    auto& ways = sub_sets[tag % MJ_SUBSETS];
+    for (auto& e : ways) {
+        if (e.valid && e.tag == tag) {
+            mj_train(e.sig, static_cast<int>(now - e.ts));
+            e.sig = sig;
+            e.ts = now;
+            return;
+        }
+    }
+
+    SamplerEntry* slot = nullptr;
+    for (auto& e : ways)
+        if (!e.valid) {
+            slot = &e;
+            break;
+        }
+    if (!slot) {
+        slot = &ways[0];
+        for (auto& e : ways)
+            if (now - e.ts > now - slot->ts)
+                slot = &e; // LRU = largest age
+        mj_train(slot->sig, MJ_INF_RD);
+    }
+    slot->valid = true;
+    slot->tag = tag;
+    slot->sig = sig;
+    slot->ts = now;
+}
+
+// Per-access bookkeeping shared by hits and insertions: advances the set
+// clock, ages every other non-scan line once per MJ_GRANULARITY accesses
+// (negative ETRs keep aging so overdue lines drift toward eviction), and
+// feeds the Sampled Cache. Returns the access's RDP signature.
+uint32_t mj_access(uint32_t set, uint64_t tag, uint64_t pc, bool hit, int skip_way)
+{
+    if (!mj_rdp_init)
+        mj_init();
+    const uint32_t sig = mj_signature(pc, hit);
+
+    mj_set_clock[set]++;
+    if (++mj_age_clock[set] == MJ_GRANULARITY) {
+        mj_age_clock[set] = 0;
+        for (uint32_t w = 0; w < NUM_WAYS; ++w) {
+            MetadataEntry& o = metadata_table[set][w];
+            const int mag = o.etr < 0 ? -o.etr : o.etr;
+            if (o.valid && static_cast<int>(w) != skip_way && mag < MJ_INF_ETR)
+                o.etr--;
+        }
+    }
+    mj_sample(set, tag, sig);
+    return sig;
+}
+
+// Hit/promotion: re-predict the entry's ETR.
+void mj_hit(uint32_t set, uint32_t way, uint64_t pc)
+{
+    MetadataEntry& e = metadata_table[set][way];
+    const uint32_t sig = mj_access(set, e.trigger_addr, pc, true, static_cast<int>(way));
+    e.etr = static_cast<int16_t>(mj_pred_etr(sig));
+}
+
+// Miss: returns the way to fill, or -1 to bypass. `pred_etr` receives the
+// ETR the new entry should start with.
+int mj_choose_victim(uint32_t set, uint64_t tag, uint64_t pc, int& pred_etr)
+{
+    const uint32_t sig = mj_access(set, tag, pc, false, -1);
+    pred_etr = mj_pred_etr(sig);
+
+    int victim = -1;
+    int best = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        const MetadataEntry& e = metadata_table[set][way];
+        if (!e.valid)
+            return static_cast<int>(way);
+        const int mag = e.etr < 0 ? -e.etr : e.etr;
+        if (mag > best || (mag == best && e.etr < 0)) {
+            best = mag;
+            victim = static_cast<int>(way);
+        }
+    }
+    if (pred_etr > best)
+        return -1; // incoming line would be reused furthest in the future
+    return victim;
+}
+
+void log_metadata_eviction(uint32_t entry_id, uint64_t hits, uint64_t utility)
+{
+    static std::ofstream csv_file("triangel_joint_dist.csv", std::ios::app);
+    if (csv_file.is_open())
+        csv_file << entry_id << "," << hits << "," << utility << "\n";
+}
+
+uint32_t find_srrip_victim(uint32_t set)
+{
+    while (true) {
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (!metadata_table[set][way].valid || metadata_table[set][way].rrpv == MAX_RRPV)
+                return way;
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].rrpv < MAX_RRPV)
+                metadata_table[set][way].rrpv++;
+    }
+}
+
+// Finds (or allocates, evicting via SRRIP) the entry for a given trigger
+// address and returns its (set, way). `roi` gates whether an evicted
+// entry's lifetime stats get logged (warmup evictions are not ROI data).
+std::pair<uint32_t, uint32_t> find_or_allocate(uint64_t trigger_addr, uint64_t pc, bool roi)
+{
+    const uint32_t set = get_set_index(trigger_addr);
+    for (uint32_t way = 0; way < NUM_WAYS; ++way)
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == trigger_addr) {
+            if (USE_MOCKINGJAY)
+                mj_hit(set, way, pc);
+            return {set, way};
+        }
+
+    int pred_etr = 0;
+    int chosen;
+    if (USE_MOCKINGJAY) {
+        chosen = mj_choose_victim(set, trigger_addr, pc, pred_etr);
+        if (chosen < 0) {
+            if (roi)
+                g_stats.bypasses++;
+            return {NUM_SETS, 0}; // bypassed: nothing was inserted
+        }
+    } else {
+        chosen = static_cast<int>(find_srrip_victim(set));
+    }
+    const uint32_t way = static_cast<uint32_t>(chosen);
+    MetadataEntry& victim = metadata_table[set][way];
+    if (victim.valid) {
+        if (roi)
+            log_metadata_eviction(victim.entry_id, victim.hit_count, victim.utility_count);
+        entry_location.erase(victim.entry_id);
+    }
+
+    victim = MetadataEntry{};
+    victim.valid = true;
+    victim.trigger_addr = trigger_addr;
+    victim.rrpv = MAX_RRPV - 1;
+    victim.etr = static_cast<int16_t>(pred_etr);
+    victim.entry_id = g_next_entry_id++;
+    entry_location[victim.entry_id] = {static_cast<uint16_t>(set), static_cast<uint8_t>(way)};
+    return {set, way};
+}
+
+} // namespace
+
+void CACHE::llc_prefetcher_initialize()
+{
+    cout << "LLC Triangel-style temporal prefetcher: " << NUM_SETS << " sets, "
+         << NUM_WAYS << " ways, "
+         << (USE_MOCKINGJAY ? "Mockingjay" : "SRRIP") << " metadata replacement" << endl;
+
+    std::ofstream csv_file("triangel_joint_dist.csv", std::ios::trunc);
+    if (csv_file.is_open())
+        csv_file << "entry_id,hit_count,utility_count\n";
+}
+
+uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache_hit,
+                                        uint8_t type, uint32_t metadata_in)
+{
+    // Defensive guard: this fires again for the LLC's own already-issued
+    // prefetches as they're re-examined out of the PQ (src/cache.cc, guarded
+    // there by pf_origin_level < fill_level). That guard is always false in
+    // a build with no higher-level prefetcher, so this is a no-op today --
+    // but without it, composing Triangel with an L1D/L2C prefetcher would
+    // silently train on and credit utility for the prefetcher's own queue
+    // bookkeeping instead of real demand accesses.
+    if (type == PREFETCH)
+        return metadata_in;
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    const bool roi = warmup_complete[cpu];
+    const uint64_t demand_index = g_demand_index++;
+
+    // Utility attribution: this demand access may be consuming a line that a
+    // metadata entry's prefetch previously filled (see cache_fill() below).
+    if (cache_hit) {
+        auto pending = line_to_entry_id.find(line_addr);
+        if (pending != line_to_entry_id.end()) {
+            // The prefetch was genuinely consumed -- that's true regardless
+            // of whether the entry that caused it is still around to be
+            // credited, so the aggregate counter always counts it here.
+            const uint32_t owner_id = pending->second;
+            bool credited = false;
+            if (roi)
+                g_stats.useful_prefetches++;
+            auto loc = entry_location.find(owner_id);
+            if (loc != entry_location.end()) {
+                MetadataEntry& owner = metadata_table[loc->second.first][loc->second.second];
+                if (owner.valid && owner.entry_id == owner_id) {
+                    // Per-entry credit: only possible while the entry is
+                    // still resident, since its final tally is fixed at
+                    // eviction time and can never be revised afterward.
+                    if (roi)
+                        owner.utility_count++;
+                    credited = true;
+                }
+            }
+            if (!credited && roi)
+                g_stats.orphaned_hits++;
+            line_to_entry_id.erase(pending);
+        }
+    }
+
+    // Training: correlate the previous LLC miss *at this PC* with this one,
+    // only when this access is itself a miss (see training_table's comment).
+    if (!cache_hit) {
+        TrainingEntry& t = training_table[ip % TRAINING_ENTRIES];
+        if (t.valid && t.pc == ip && t.last_miss_line != line_addr) {
+            auto loc = find_or_allocate(t.last_miss_line, t.pc, roi);
+            if (loc.first != NUM_SETS)
+                metadata_table[loc.first][loc.second].target_addr = line_addr;
+        }
+        t.pc = ip;
+        t.last_miss_line = line_addr;
+        t.valid = true;
+    }
+
+    // Prediction: does the current line have a learned successor?
+    if (roi)
+        g_stats.metadata_lookups++;
+
+    const uint32_t set = get_set_index(line_addr);
+    int hit_way = -1;
+    for (uint32_t way = 0; way < NUM_WAYS; ++way) {
+        if (metadata_table[set][way].valid && metadata_table[set][way].trigger_addr == line_addr) {
+            hit_way = static_cast<int>(way);
+            break;
+        }
+    }
+
+    if (hit_way != -1) {
+        MetadataEntry& entry = metadata_table[set][hit_way];
+        if (USE_MOCKINGJAY)
+            mj_hit(set, hit_way, ip);
+        else
+            entry.rrpv = 0; // SRRIP promotion on hit
+        if (roi) {
+            g_stats.metadata_hits++;
+            entry.hit_count++;
+        }
+
+        if (entry.target_addr != 0 && entry.target_addr != line_addr) {
+            const uint64_t pf_addr = entry.target_addr << LOG2_BLOCK_SIZE;
+            {
+                // Debug: is the target already resident in the LLC right now?
+                const uint32_t tset = get_set(entry.target_addr);
+                bool resident = false;
+                for (uint32_t w = 0; w < NUM_WAY; ++w)
+                    if (block[tset][w].valid && block[tset][w].address == entry.target_addr)
+                        resident = true;
+                if (!g_issue_log.is_open())
+                    g_issue_log.open("issue_log.csv", std::ios::trunc);
+                g_issue_log << demand_index << "," << entry.target_addr << "," << (resident ? 1 : 0)
+                            << "," << (roi ? 1 : 0) << "," << current_core_cycle[cpu] << "\n";
+            }
+            if (prefetch_line_xpage(ip, addr, pf_addr, FILL_LLC, entry.entry_id) && roi)
+                g_stats.prefetches_issued++;
+        }
+    }
+
+    return metadata_in;
+}
+
+uint32_t CACHE::llc_prefetcher_cache_fill(uint64_t addr, uint32_t set, uint32_t way,
+                                           uint8_t prefetch, uint64_t evicted_addr,
+                                           uint32_t metadata_in)
+{
+    const uint64_t line_addr = addr >> LOG2_BLOCK_SIZE;
+    const uint64_t evicted_line = evicted_addr >> LOG2_BLOCK_SIZE;
+
+    // A different line now occupies this frame; any pending utility credit
+    // for the address that used to be here is now unreachable.
+    line_to_entry_id.erase(evicted_line);
+
+    if (prefetch)
+        line_to_entry_id[line_addr] = metadata_in;
+
+    return metadata_in;
+}
+
+void CACHE::llc_prefetcher_final_stats()
+{
+    for (uint32_t set = 0; set < NUM_SETS; ++set)
+        for (uint32_t way = 0; way < NUM_WAYS; ++way)
+            if (metadata_table[set][way].valid)
+                log_metadata_eviction(metadata_table[set][way].entry_id,
+                                       metadata_table[set][way].hit_count,
+                                       metadata_table[set][way].utility_count);
+
+    const double hit_rate = g_stats.metadata_lookups
+        ? 100.0 * g_stats.metadata_hits / g_stats.metadata_lookups : 0.0;
+    const double utility = g_stats.metadata_hits
+        ? 100.0 * g_stats.useful_prefetches / g_stats.metadata_hits : 0.0;
+
+    cout << "LLC Triangel metadata utility" << endl;
+    cout << "  METADATA_LOOKUPS: " << g_stats.metadata_lookups
+         << "  METADATA_HITS: " << g_stats.metadata_hits
+         << "  HIT_RATE: " << hit_rate << "%" << endl;
+    cout << "  PREFETCHES_ISSUED: " << g_stats.prefetches_issued
+         << "  USEFUL_PREFETCHES: " << g_stats.useful_prefetches
+         << "  ORPHANED_HITS: " << g_stats.orphaned_hits
+         << "  UTILITY_PER_METADATA_HIT: " << utility << "%" << endl;
+    cout << "  METADATA_BYPASSES: " << g_stats.bypasses << endl;
+    cout << "  HIT_UTILITY_GAP: " << (hit_rate - utility) << " percentage_points" << endl;
+}

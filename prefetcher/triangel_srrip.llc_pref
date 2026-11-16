@@ -430,7 +430,7 @@ uint32_t CACHE::llc_prefetcher_operate(uint64_t addr, uint64_t ip, uint8_t cache
 
         if (entry.target_addr != 0 && entry.target_addr != line_addr) {
             const uint64_t pf_addr = entry.target_addr << LOG2_BLOCK_SIZE;
-            if (prefetch_line(ip, addr, pf_addr, FILL_LLC, entry.entry_id) && roi)
+            if (prefetch_line_xpage(ip, addr, pf_addr, FILL_LLC, entry.entry_id) && roi)
                 g_stats.prefetches_issued++;
         }
     }
