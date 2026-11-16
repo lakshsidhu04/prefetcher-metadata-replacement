@@ -1,0 +1,25 @@
+# OS / editor / Python junk
+.DS_Store
+__pycache__/
+*.pyc
+
+# Build intermediates (build_champsim.sh runs `make clean`, so obj/ is rebuilt every time)
+obj/
+scripts/.build_*.log
+
+# Per-run scratch directories and partial outputs left by cancelled runs
+.work_*/
+*.txt.tmp
+
+# Large, regenerable binary data (see AGENTS.md, "Data that is not in git")
+#   streams: LLC demand streams from prefetcher/record.llc_pref (results_oracle/record.sh)
+#   future:  oracle future files, made by `results_oracle/oracle --emit-future`
+#   reuse:   reuse-oracle files, made by results_oracle/emit_reuse
+*.bin
+
+# Input traces (download instructions in AGENTS.md)
+gap_traces/
+
+# Compiled helper tools (rebuild from the .cc next to them)
+results_oracle/oracle
+results_oracle/emit_reuse
