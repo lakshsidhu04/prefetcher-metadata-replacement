@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Utility-Aware Metadata Replacement</title>
+<style>
+@page { size: A4; margin: 18mm 17mm 18mm 17mm;
+  @bottom-center { content: counter(page); font: 8.5pt Helvetica, Arial, sans-serif; color: #8a8984; } }
+@page :first { @bottom-center { content: none; } }
+:root{
+  --ink:#0b0b0b; --ink2:#3d3c39; --muted:#75746f; --rule:#e2e1dc; --tint:#f5f4f0;
+  --accent:#1c5cab; --accent-tint:#eef4fc; --warn-tint:#fdf5e6; --warn:#9a6700; --good-tint:#ebf7f2; --good:#0d6b4a;
+  --mj:#2a78d6; --pred:#eb6834; --orc:#1baf7a; --odmr:#eda100; --srrip:#9a9993;
+}
+html{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body{ margin:0; background:#fff; color:var(--ink); font: 10pt/1.48 "Charter","Iowan Old Style","Georgia",serif; }
+h1,h2,h3,h4,.sans,table,figcaption,.tile,.callout .label,.toc,.cover{ font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+h1{ font-size:21pt; line-height:1.15; margin:0 0 6pt; letter-spacing:-0.01em; }
+h2{ font-size:15pt; margin:0 0 8pt; padding-top:2pt; color:var(--ink); letter-spacing:-0.005em; }
+h2 .num{ color:var(--accent); margin-right:6pt; }
+h3{ font-size:11.3pt; margin:14pt 0 4pt; color:var(--ink); }
+h4{ font-size:10pt; margin:10pt 0 2pt; color:var(--ink2); }
+p{ margin:0 0 7pt; }
+ul,ol{ margin:0 0 8pt; padding-left:17pt; } li{ margin:0 0 3pt; }
+section.chapter{ break-before: page; }
+.lede{ font-size:11pt; color:var(--ink2); margin-bottom:10pt; }
+code,.mono{ font-family: "SF Mono", Menlo, Consolas, monospace; font-size:8.6pt; background:var(--tint); padding:0 2.5pt; border-radius:2pt; }
+table{ border-collapse:collapse; width:100%; font-size:8.6pt; margin:4pt 0 10pt; }
+tr{ break-inside:avoid; } .tcap{ break-before:avoid; }
+th{ text-align:left; font-weight:600; color:var(--ink2); border-bottom:1.2pt solid var(--ink2); padding:3.5pt 5pt; vertical-align:bottom; }
+td{ border-bottom:0.6pt solid var(--rule); padding:3pt 5pt; vertical-align:top; }
+td.n,th.n{ text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+tr.hl td{ background:var(--accent-tint); font-weight:600; }
+.tcap{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-size:8.6pt; color:var(--muted); margin:-6pt 0 10pt; }
+figure{ margin:8pt 0 12pt; break-inside:avoid; }
+figure img{ width:100%; display:block; }
+figcaption{ font-size:8.6pt; color:var(--muted); margin-top:4pt; line-height:1.4; }
+figcaption b{ color:var(--ink2); }
+.callout{ border-left:3pt solid var(--accent); background:var(--accent-tint); padding:7pt 10pt 4pt; margin:8pt 0 11pt; break-inside:avoid; border-radius:0 3pt 3pt 0; }
+.callout .label{ font-size:7.8pt; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2pt; }
+.callout.plain{ border-color:#8a8984; background:var(--tint); } .callout.plain .label{ color:var(--ink2); }
+.callout.warn{ border-color:var(--warn); background:var(--warn-tint); } .callout.warn .label{ color:var(--warn); }
+.callout.good{ border-color:var(--good); background:var(--good-tint); } .callout.good .label{ color:var(--good); }
+.tiles{ display:grid; grid-template-columns: repeat(4,1fr); gap:7pt; margin:8pt 0 12pt; break-inside:avoid; }
+.tiles.three{ grid-template-columns: repeat(3,1fr); }
+.tile{ border:0.8pt solid var(--rule); border-radius:4pt; padding:7pt 8pt 6pt; }
+.tile .v{ font-size:17pt; font-weight:700; letter-spacing:-0.01em; line-height:1.1; }
+.tile .k{ font-size:7.9pt; color:var(--ink2); line-height:1.3; margin-top:3pt; }
+.swatch{ display:inline-block; width:8pt; height:8pt; border-radius:2pt; margin-right:3pt; vertical-align:-0.5pt; }
+.two{ display:grid; grid-template-columns:1fr 1fr; gap:12pt; }
+.small{ font-size:8.8pt; color:var(--ink2); }
+.keep{ break-inside:avoid; }
+/* cover */
+.cover{ height: 255mm; display:flex; flex-direction:column; }
+.cover .kicker{ font-size:9pt; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); margin-top:28mm; }
+.cover h1{ font-size:30pt; margin:8pt 0 10pt; line-height:1.08; }
+.cover .sub{ font-size:13pt; color:var(--ink2); max-width:150mm; line-height:1.4; }
+.cover .bar{ height:3pt; width:40mm; background:var(--accent); margin:16pt 0 18pt; }
+.cover .meta{ font-size:10pt; color:var(--ink2); line-height:1.7; }
+.cover .team{ margin-top:auto; font-size:9.5pt; border-top:0.8pt solid var(--rule); padding-top:10pt; display:grid; grid-template-columns: repeat(2,1fr); gap:3pt 20pt; }
+.cover .team b{ font-weight:600; }
+.cover .boxq{ margin-top:22pt; background:var(--tint); border-radius:4pt; padding:12pt 14pt; font-size:10.5pt; max-width:160mm; font-family:"Charter",Georgia,serif; line-height:1.5; }
+/* toc */
+.toc{ font-size:9.8pt; columns:1; }
+.toc div{ display:flex; gap:6pt; padding:2.6pt 0; border-bottom:0.5pt dotted var(--rule); }
+.toc .tn{ width:22pt; color:var(--accent); font-weight:600; }
+.toc .tt{ flex:1; }
+.toc .sub{ padding-left:28pt; color:var(--ink2); font-size:9pt; border:none; padding-top:0; }
+svg text{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+.glossary dt{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-weight:600; font-size:9.3pt; margin-top:5pt; }
+.glossary dd{ margin:0 0 2pt 12pt; }
+.refs li{ font-size:9pt; margin-bottom:4pt; }
+.status{ font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; font-size:7.6pt; font-weight:700; padding:0.5pt 4pt; border-radius:2pt; white-space:nowrap; }
+.s-done{ background:var(--good-tint); color:var(--good); } .s-part{ background:var(--warn-tint); color:var(--warn); } .s-no{ background:#f6e9e9; color:#a03232; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="cover">
+  <div class="kicker">Advanced Computer Architecture · Course Project · Group G4</div>
+  <h1>Utility-Aware Replacement for Temporal-Prefetcher Metadata</h1>
+  <div class="sub">Final project report: what we set out to test, what we built in ChampSim, what we measured, and what it means.</div>
+  <div class="bar"></div>
+  <div class="meta">November 2026<br>Simulator: ChampSim, LLC temporal prefetcher, single core and 4-core<br>Workloads: 10 SPEC CPU2006/2017 traces (DPC-3), 42 trace-windows, 6 four-core mixes, plus 3 GAP graph traces</div>
+  <div class="boxq"><b>The question in one sentence.</b> A temporal prefetcher can only remember a limited number of “when you see A, fetch B” rules. When its table is full, it has to throw one rule away. Every published design throws away the rule that is <i>used least often</i>. We ask whether it should instead throw away the rule that is <i>least useful</i>, meaning it produces the fewest prefetches that actually save a cache miss, and how much that would be worth.</div>
+  <div class="team">
+    <div><b>Ojas Varshney</b> · CS23BTECH11042</div>
+    <div><b>Lakshdeep Singh</b> · CS23BTECH11031</div>
+    <div><b>Aditya Kolgane</b> · CS23BTECH11002</div>
+    <div><b>Tanishq Chirame</b> · CS23BTECH11013</div>
+  </div>
+</div>
+
+<!-- ============ CONTENTS ============ -->
+<section class="chapter">
+<h2>Contents</h2>
+<div class="toc">
+  <div><span class="tn">1</span><span class="tt">Executive summary</span></div>
+  <div><span class="tn">2</span><span class="tt">Background: caches, prefetchers and the metadata table</span></div>
+  <div><span class="tn">3</span><span class="tt">The problem, the research questions and the plan</span></div>
+  <div><span class="tn">4</span><span class="tt">What we built: the simulation infrastructure</span></div>
+  <div><span class="tn">5</span><span class="tt">Stage 1: hit count is not utility</span></div>
+  <div><span class="tn">6</span><span class="tt">Phase 1: the baselines (SRRIP and Mockingjay)</span></div>
+  <div><span class="tn">7</span><span class="tt">Phase 2: the utility oracle, an upper bound</span></div>
+  <div><span class="tn">8</span><span class="tt">Phase 3: a profile-free utility predictor</span></div>
+  <div><span class="tn">9</span><span class="tt">Phase 4: does it generalise? Table sizes, prefetcher designs, GAP</span></div>
+  <div><span class="tn">10</span><span class="tt">Phase 5: Prophet-style profiling, large tables, and a control experiment</span></div>
+  <div><span class="tn">11</span><span class="tt">More policies: Hawkeye (Triage), reuse × utility, and ODMR</span></div>
+  <div><span class="tn">12</span><span class="tt">Multi-core: four cores sharing the LLC and the metadata table</span></div>
+  <div><span class="tn">13</span><span class="tt">All results side by side</span></div>
+  <div><span class="tn">14</span><span class="tt">The bigger picture: what we learned</span></div>
+  <div><span class="tn">15</span><span class="tt">Limitations, threats to validity and future work</span></div>
+  <div><span class="tn">16</span><span class="tt">Conclusion</span></div>
+  <div><span class="tn">A</span><span class="tt">Glossary</span></div>
+  <div><span class="tn">B</span><span class="tt">Reproducing the results</span></div>
+  <div><span class="tn">C</span><span class="tt">Detailed result tables</span></div>
+  <div><span class="tn">D</span><span class="tt">References</span></div>
+</div>
+
+<div class="callout plain" style="margin-top:16pt">
+<div class="label">How to read this report</div>
+<p>Each chapter opens with a one-paragraph summary and ends with a <b>takeaway</b> box. If you only have ten minutes, read Chapter 1 (summary), Chapter 13 (all results in one table) and Chapter 14 (the bigger picture). Chapter 2 explains the hardware background from scratch, and Appendix A defines every technical term used.</p>
+<p><b>Numbers.</b> Unless stated otherwise, a result is the IPC (instructions per cycle) gain of a policy over SRRIP, the policy the Triangel prefetcher uses, with the same 4,096-entry metadata table. “42 points” means 10 traces × up to 5 different 100-million-instruction windows of each trace. Averages across points are geometric means. The exception is Chapter 12, where four programs share one machine and the measure is <b>weighted speedup</b> (defined there). Every number in this report was recomputed from the raw simulator output files for this write-up.</p>
+</div>
+</section>
+
+<!-- ============ 1 SUMMARY ============ -->
+<section class="chapter">
+<h2><span class="num">1</span>Executive summary</h2>
+<p class="lede">Temporal prefetchers are limited by how much metadata they can store, so the rule for what to keep matters. We showed that the usual rule (keep what is hit often) is badly aligned with what actually helps performance. An ideal “keep what is useful” policy gains about 4× more than the best existing policy at the same table size, but a practical predictor without profiling recovers only a small part of that gap.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v">96%</div><div class="k">of metadata hits under SRRIP come from entries that <b>never</b> produced a useful prefetch</div></div>
+  <div class="tile"><div class="v" style="color:var(--good)">+1.35%</div><div class="k">IPC gain of the <b>utility oracle</b> over SRRIP (42-point geomean, 4,096 entries)</div></div>
+  <div class="tile"><div class="v">+0.36%</div><div class="k">IPC gain of <b>Mockingjay</b>, the best reuse-based policy, at the same size</div></div>
+  <div class="tile"><div class="v">+0.40 to +0.45%</div><div class="k">our practical, profile-free policies (utility predictor, reuse × utility, ODMR)</div></div>
+</div>
+
+<h3>What we did</h3>
+<ol>
+<li><b>Built the testbed.</b> We built a Triangel-style temporal prefetcher at the last-level cache (LLC) of ChampSim. It records, per metadata entry, how often the entry is hit and how many of its prefetches turned out useful. Its replacement policy can be switched at run time. We also fixed a ChampSim behaviour that silently dropped prefetches crossing a 4 KB page.</li>
+<li><b>Measured the mismatch (Stage 1).</b> Hit count and usefulness are weakly related: Spearman ρ = 0.21 under SRRIP and 0.30 under Mockingjay, pooled over 10 traces.</li>
+<li><b>Bounded the opportunity (Phase 2).</b> We built a Belady-style oracle that knows the future and keeps the entries whose next <i>useful</i> lookup comes soonest. It gains +1.35% over SRRIP, against Mockingjay's +0.36%. For the same IPC as Mockingjay it needs roughly half the table. The team's go/no-go “Gate B” was passed.</li>
+<li><b>Built a practical predictor (Phase 3).</b> It needs no offline profiling: a small table of per-PC counters, trained by a “shadow” copy of a few table sets. It ties or slightly beats Mockingjay (+0.40% vs +0.36%) but recovers only about 30% of the oracle's gain. We found out why: the shadow can only observe <i>reuse</i>, not <i>utility</i>.</li>
+<li><b>Tested generality (Phases 4–5).</b> We varied the table size from 256 to 65,536 entries and tried a Triage-style chained prefetcher, a global Markov prefetcher, Triangel's training filters, three GAP graph traces, a Prophet-style profile-guided policy, a Triage-faithful Hawkeye port, a reuse × utility hybrid, and a new outcome-driven policy (ODMR).</li>
+<li><b>Moved to a shared, four-core system (Chapter 12).</b> We made the prefetcher multi-core safe without changing any policy, and checked that single-core output stays byte-identical. Then we ran six four-program mixes, with the LLC and the metadata table shared by all four cores.</li>
+</ol>
+
+<h3>What we found</h3>
+<ul>
+<li><b>The objective matters, but the signal is hard to observe.</b> Utility-optimal replacement leaves real headroom over every practical policy we tried, on every prefetcher design and suite we tested. No online policy, including ours, captures much of it.</li>
+<li><b>The table size decides everything.</b> At the 4,096-entry size used throughout, even the oracle gains only about 1%. With a 1 MB table (262,144 entries), plain SRRIP gains up to +61% over no prefetching. The utility-aware policies matter most in the transition zone just below a workload's working set. On sphinx3 at 16K entries the oracle gains +16.9% over SRRIP, against +12.4% for Mockingjay and +13.2% for ODMR.</li>
+<li><b>Utility, not just foresight, accounts for part of the gap.</b> A control oracle that has the same perfect future knowledge but optimises plain reuse loses part of the utility oracle's lead in 5 of the 9 cases we tested (for example soplex and omnetpp).</li>
+<li><b>Best practical results:</b> ODMR +0.45%, reuse × utility +0.43%, utility predictor +0.40%, Mockingjay +0.36% (42 points). On the six traces where a policy can matter: reuse × utility +0.79%, utility predictor +0.68%, ODMR +0.66%, Hawkeye +0.65%, Mockingjay +0.49%, oracle +1.88%.</li>
+<li><b>Sharing makes utility-awareness matter more.</b> On four cores sharing one table, the utility-aware policies gain about +1.1% weighted speedup over SRRIP (utility predictor +1.09%, ODMR +1.06%, reuse × utility +1.02%). That is more than twice Mockingjay's +0.47%. In single-core runs the same policies were within 0.1 points of Mockingjay. The reason: under hit-based policies, a program whose metadata is useless fills the shared table and pushes out the entries of programs that could benefit.</li>
+</ul>
+
+<div class="callout">
+<div class="label">The one-paragraph answer</div>
+<p>Hit-rate-driven metadata replacement optimises the wrong quantity. A utility-driven oracle is consistently better, and for equal performance it needs roughly half the metadata of the best reuse-based policy. A practical, profile-free approximation is possible and is never worse than Mockingjay on average. On one core it only modestly beats Mockingjay; on four cores sharing the table it more than doubles Mockingjay's gain. The reason is that the useful signal (whether a prefetch saved a miss) is rare and arrives late, and a cheap predictor cannot tell it apart from reuse. The idea is worth most where a workload's metadata nearly fits, and when several programs share the table.</p>
+</div>
+</section>
+
+<!-- ============ 2 BACKGROUND ============ -->
+<section class="chapter">
+<h2><span class="num">2</span>Background: caches, prefetchers and the metadata table</h2>
+<p class="lede">This chapter explains, from scratch, the pieces needed to follow the rest of the report. Readers who already know temporal prefetching can skip to Chapter 3.</p>
+
+<h3>2.1 Why prefetch at all?</h3>
+<p>A modern processor can do hundreds of operations in the time it takes to fetch one piece of data from main memory (DRAM). Caches hide this by keeping recently used data close to the core. The last-level cache (LLC) is the final, largest cache before memory. When a program asks for data that is not in the LLC (an <b>LLC miss</b>), the core often stalls. A <b>prefetcher</b> tries to guess which data will be needed soon and fetches it early, so that the later request hits in the cache.</p>
+
+<h3>2.2 Temporal prefetching</h3>
+<p>Simple prefetchers look for regular patterns, such as “the next address is always 64 bytes further on”. Many important programs, such as pointer-chasing code, graph analytics and databases, have no such pattern, but they do <b>repeat</b> irregular sequences. A <b>temporal</b> (or correlation) prefetcher learns these sequences: if a miss to address A was followed last time by a miss to address B, then the next time it sees A it prefetches B. The learned pair <i>A → B</i> is a <b>metadata entry</b>; A is the <i>trigger</i> and B the <i>target</i>.</p>
+
+<figure>
+<svg viewBox="0 0 700 215" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="11">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d3c39"/></marker></defs>
+  <!-- learning -->
+  <text x="10" y="18" font-weight="700" fill="#1c5cab" font-size="11">1 · LEARN (on LLC misses)</text>
+  <rect x="10" y="28" width="150" height="58" rx="6" fill="#f5f4f0" stroke="#d6d5cf"/>
+  <text x="85" y="50" text-anchor="middle" fill="#0b0b0b">Miss stream of one PC</text>
+  <text x="85" y="70" text-anchor="middle" fill="#3d3c39" font-family="Menlo,monospace" font-size="10.5">… A, B, … C, D …</text>
+  <line x1="160" y1="57" x2="228" y2="57" stroke="#3d3c39" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="194" y="49" text-anchor="middle" fill="#75746f" font-size="9.5">store pair</text>
+  <!-- table -->
+  <rect x="232" y="22" width="200" height="120" rx="6" fill="#eef4fc" stroke="#9ec5f4"/>
+  <text x="332" y="40" text-anchor="middle" font-weight="700" fill="#0b0b0b">Metadata table</text>
+  <text x="332" y="54" text-anchor="middle" fill="#3d3c39" font-size="9.5">256 sets × 16 ways = 4,096 entries</text>
+  <rect x="248" y="62" width="168" height="18" rx="3" fill="#fff" stroke="#9ec5f4"/><text x="258" y="75" fill="#0b0b0b" font-family="Menlo,monospace" font-size="10">A → B</text><text x="406" y="75" text-anchor="end" fill="#75746f" font-size="9">hits 7 · useful 0</text>
+  <rect x="248" y="84" width="168" height="18" rx="3" fill="#fff" stroke="#9ec5f4"/><text x="258" y="97" fill="#0b0b0b" font-family="Menlo,monospace" font-size="10">C → D</text><text x="406" y="97" text-anchor="end" fill="#75746f" font-size="9">hits 2 · useful 2</text>
+  <rect x="248" y="106" width="168" height="18" rx="3" fill="#fff" stroke="#9ec5f4" stroke-dasharray="3 2"/><text x="258" y="119" fill="#75746f" font-family="Menlo,monospace" font-size="10">E → F  ?</text><text x="406" y="119" text-anchor="end" fill="#a03232" font-size="9">full: evict whom?</text>
+  <!-- predict -->
+  <text x="470" y="18" font-weight="700" fill="#1c5cab" font-size="11">2 · PREDICT (on every LLC access)</text>
+  <line x1="432" y1="80" x2="500" y2="80" stroke="#3d3c39" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="504" y="28" width="186" height="110" rx="6" fill="#f5f4f0" stroke="#d6d5cf"/>
+  <text x="597" y="48" text-anchor="middle" fill="#0b0b0b">Access to C hits entry C → D</text>
+  <text x="597" y="66" text-anchor="middle" fill="#0b0b0b">⇒ prefetch D into the LLC</text>
+  <text x="597" y="90" text-anchor="middle" fill="#0d6b4a" font-size="10">Useful: D was not in the LLC,</text>
+  <text x="597" y="104" text-anchor="middle" fill="#0d6b4a" font-size="10">and is demanded before eviction</text>
+  <text x="597" y="118" text-anchor="middle" fill="#a03232" font-size="10">Not useful: D already resident,</text><text x="597" y="130" text-anchor="middle" fill="#a03232" font-size="10">or never demanded</text>
+  <!-- bottom message -->
+  <rect x="10" y="152" width="680" height="58" rx="6" fill="#fff" stroke="#e2e1dc"/>
+  <text x="22" y="171" fill="#0b0b0b" font-weight="700">The replacement question.</text>
+  <text x="22" y="187" fill="#3d3c39">A → B is hit often but never helps; C → D is hit rarely but every hit saves a miss.</text>
+  <text x="22" y="202" fill="#3d3c39">A hit-based policy (LRU, SRRIP) keeps A → B. A utility-based policy keeps C → D.</text>
+</svg>
+<figcaption><b>Figure 2.1.</b> How the Triangel-style prefetcher in this project works, and where the replacement decision studied in this report sits.</figcaption>
+</figure>
+
+<h3>2.3 The metadata problem</h3>
+<p>To be effective, a temporal prefetcher must remember a very large number of pairs. Real designs need hundreds of kilobytes to megabytes. Early designs kept them in DRAM. Recent on-chip designs (<b>Triage</b>, MICRO 2019; <b>Triangel</b>, ISCA 2024) borrow part of the LLC to store them, which means the metadata competes with ordinary data for cache space. Storage is therefore the binding constraint, and most recent work tries to shrink it. When the table is full and a new pair must be stored, a <b>replacement policy</b> picks an entry to evict. That choice is what this project is about.</p>
+
+<h3>2.4 Replacement policies used in this report</h3>
+<table>
+<tr><th style="width:20%">Policy</th><th>How it chooses what to keep</th><th style="width:22%">Where it comes from</th></tr>
+<tr><td><b>LRU</b></td><td>Evicts the entry used longest ago.</td><td>Classic</td></tr>
+<tr><td><b>SRRIP</b></td><td>Each entry has a 2-bit “re-reference prediction”. A hit sets it to “near”, new entries start “far”, and the policy evicts an entry predicted “distant”. Scan-resistant LRU.</td><td>Jaleel et al., ISCA 2010; <b>used by Triangel</b></td></tr>
+<tr><td><b>Belady's MIN</b></td><td>Evicts the entry whose next use is furthest in the future. Optimal for hit rate, but needs to know the future.</td><td>Belady, 1966 (offline only)</td></tr>
+<tr><td><b>Hawkeye</b></td><td>Re-runs Belady on past accesses in a few sampled sets (“OPTgen”), and trains a per-PC predictor to label new entries cache-friendly or cache-averse.</td><td>Jain &amp; Lin, ISCA 2016; <b>used by Triage</b></td></tr>
+<tr><td><b>Mockingjay</b></td><td>Predicts each entry's reuse distance from a per-PC predictor trained on sampled sets, and evicts the entry expected to be reused furthest away. Can also refuse to insert (bypass).</td><td>Shah, Jain &amp; Lin, HPCA 2022; state-of-the-art reuse-based policy</td></tr>
+</table>
+<p>All of these optimise <b>reuse</b>, meaning how soon or how often an entry will be accessed again. None asks whether an access will actually produce a useful prefetch. That gap is the starting point of this project.</p>
+
+<div class="callout">
+<div class="label">Key idea</div>
+<p>For a data cache, a hit <i>is</i> the benefit. For a prefetcher's metadata it is not: a metadata hit only issues a prefetch, and that prefetch may be useless, for example because the line is already cached. Optimising metadata hit rate is therefore optimising a proxy.</p>
+</div>
+</section>
+
+<!-- ============ 3 PROBLEM ============ -->
+<section class="chapter">
+<h2><span class="num">3</span>The problem, the research questions and the plan</h2>
+<p class="lede">The project started from two published observations. We turned them into four measurable questions and organised the work into stages with explicit go/no-go gates.</p>
+
+<h3>3.1 Motivation from the literature</h3>
+<ul>
+<li><b>Triangel</b> (Ainsworth &amp; Mukhanov, ISCA 2024) replaced Triage's Hawkeye metadata policy with plain SRRIP, after finding that the more sophisticated policy was worth less than 0.25% performance. That is a published negative result for smarter replacement.</li>
+<li><b>Prophet</b> (Mengming Li et al., ISCA 2025) argued why: reuse-based policies predict reuse distance, which is a poor proxy for metadata value, and none ask whether a hit yields a useful prefetch. Prophet acts on this using <i>offline profiling</i> and hints compiled into the program binary, as one part of a larger design.</li>
+</ul>
+
+<h3>3.2 Problem statement</h3>
+<div class="callout plain">
+<div class="label">Problem statement (as revised by the team)</div>
+<p>Existing metadata replacement policies decide what to keep by reuse, not by whether a reused entry produces a useful prefetch: one that is accurate, timely, and for a line that would otherwise have missed. We aim to (1) quantify the gap between hit-rate-optimised and utility-optimised replacement, (2) bound the opportunity with an oracle, (3) design a lightweight, <b>profile-free</b> predictor that approximates the oracle at run time, and (4) measure how much metadata storage this saves at equal performance across several temporal prefetchers.</p>
+</div>
+<p><b>Definition used throughout.</b> An entry's <b>utility</b> is the number of useful prefetches it generates. A prefetch is <b>useful</b> if its line was not already in the LLC and is demanded by the program before being evicted.</p>
+
+<h3>3.3 Research questions and where they ended up</h3>
+<table>
+<tr><th style="width:4%">#</th><th style="width:30%">Question</th><th style="width:11%">Status</th><th>Short answer</th></tr>
+<tr><td>1</td><td><b>Mismatch</b>: how weakly do hit count and utility correlate?</td><td><span class="status s-done">Answered</span></td><td>Weakly: ρ = 0.21 (SRRIP), 0.30 (Mockingjay); 96% of SRRIP's hits are on entries that are never useful (Ch. 5).</td></tr>
+<tr><td>2</td><td><b>Opportunity</b>: how much can a utility oracle gain?</td><td><span class="status s-done">Answered</span></td><td>+1.35% IPC over SRRIP vs Mockingjay's +0.36%; about half Mockingjay's table for equal IPC (Ch. 7).</td></tr>
+<tr><td>3</td><td><b>Practicality</b>: can a profile-free predictor recover a useful share?</td><td><span class="status s-part">Partly</span></td><td>It matches or beats Mockingjay (+0.40%), about 30% of the oracle's gain, at a 12.5% storage cost (Ch. 8, 11).</td></tr>
+<tr><td>4</td><td><b>Generality</b>: does it hold across prefetchers, sizes and suites?</td><td><span class="status s-part">Partly</span></td><td>The oracle's headroom holds on every design and suite tried; the predictors' gains are uneven (Ch. 9–10).</td></tr>
+</table>
+
+<h3>3.4 The plan and its gates</h3>
+<figure>
+<svg viewBox="0 0 700 150" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="10.5">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#75746f"/></marker></defs>
+  <g>
+   <rect x="4" y="20" width="118" height="78" rx="6" fill="#ebf7f2" stroke="#7cc9a9"/>
+   <text x="63" y="38" text-anchor="middle" font-weight="700" fill="#0b0b0b">Stage 1</text>
+   <text x="63" y="54" text-anchor="middle" fill="#3d3c39">Measure the</text><text x="63" y="67" text-anchor="middle" fill="#3d3c39">hit vs utility</text><text x="63" y="80" text-anchor="middle" fill="#3d3c39">mismatch</text>
+   <rect x="142" y="20" width="118" height="78" rx="6" fill="#ebf7f2" stroke="#7cc9a9"/>
+   <text x="201" y="38" text-anchor="middle" font-weight="700" fill="#0b0b0b">Phase 1</text>
+   <text x="201" y="54" text-anchor="middle" fill="#3d3c39">Baselines:</text><text x="201" y="67" text-anchor="middle" fill="#3d3c39">SRRIP, Mockingjay,</text><text x="201" y="80" text-anchor="middle" fill="#3d3c39">no-bypass, 42 points</text>
+   <rect x="280" y="20" width="118" height="78" rx="6" fill="#ebf7f2" stroke="#7cc9a9"/>
+   <text x="339" y="38" text-anchor="middle" font-weight="700" fill="#0b0b0b">Phase 2</text>
+   <text x="339" y="54" text-anchor="middle" fill="#3d3c39">Utility oracle</text><text x="339" y="67" text-anchor="middle" fill="#3d3c39">(offline + in-sim)</text><text x="339" y="80" text-anchor="middle" fill="#3d3c39">bounds the gain</text>
+   <rect x="418" y="20" width="118" height="78" rx="6" fill="#fdf5e6" stroke="#e3b866"/>
+   <text x="477" y="38" text-anchor="middle" font-weight="700" fill="#0b0b0b">Phase 3</text>
+   <text x="477" y="54" text-anchor="middle" fill="#3d3c39">Profile-free</text><text x="477" y="67" text-anchor="middle" fill="#3d3c39">predictor</text><text x="477" y="80" text-anchor="middle" fill="#3d3c39">imitates the oracle</text>
+   <rect x="556" y="20" width="140" height="78" rx="6" fill="#fdf5e6" stroke="#e3b866"/>
+   <text x="626" y="38" text-anchor="middle" font-weight="700" fill="#0b0b0b">Phases 4–5</text>
+   <text x="626" y="54" text-anchor="middle" fill="#3d3c39">Sizes, other prefetchers,</text><text x="626" y="67" text-anchor="middle" fill="#3d3c39">GAP, Prophet, Hawkeye,</text><text x="626" y="80" text-anchor="middle" fill="#3d3c39">ODMR, controls</text>
+   <line x1="122" y1="59" x2="140" y2="59" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar2)"/>
+   <line x1="260" y1="59" x2="278" y2="59" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar2)"/>
+   <line x1="398" y1="59" x2="416" y2="59" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar2)"/>
+   <line x1="536" y1="59" x2="554" y2="59" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar2)"/>
+   <text x="201" y="118" text-anchor="middle" fill="#0d6b4a" font-weight="700">Gate A</text><text x="201" y="132" text-anchor="middle" fill="#3d3c39" font-size="9.5">utility varies enough? (informal: yes)</text>
+   <text x="408" y="118" text-anchor="middle" fill="#0d6b4a" font-weight="700">Gate B · passed</text><text x="408" y="132" text-anchor="middle" fill="#3d3c39" font-size="9.5">oracle ≥ 2× storage or ≥ 1 pt IPC vs MJ</text>
+   <text x="560" y="118" text-anchor="middle" fill="#9a6700" font-weight="700">Gate C · not clearly met</text><text x="560" y="132" text-anchor="middle" fill="#3d3c39" font-size="9.5">predictor recovers a useful share</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.1.</b> Project roadmap. Green: complete and passed. Amber: complete, with a partial or bounded result.</figcaption>
+</figure>
+<p><b>Changes from the original problem statement.</b> (a) The original asked for the policy to be evaluated on “Triage, Triangel and ICP”. We could not identify any prefetcher called ICP; the statement gives no citation. We substituted a structurally different global Markov prefetcher (Section 9.3). (b) No public ChampSim implementation of Triage exists, so we approximated Triage two ways: a chained, degree-4 version of our prefetcher, and a Triage-faithful Hawkeye metadata policy. (c) The headline metric moved from “storage saved against SRRIP” to “storage saved against Mockingjay”, because SRRIP gains nothing at the table sizes we could simulate (Section 6).</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>The project is a measurement study with a design component. The oracle answers “is there anything to gain?”, and the predictor answers “can hardware get it?”. The two have different answers.</p></div>
+</section>
+
+<!-- ============ 4 INFRASTRUCTURE ============ -->
+<section class="chapter">
+<h2><span class="num">4</span>What we built: the simulation infrastructure</h2>
+<p class="lede">All experiments run in ChampSim, a trace-driven cycle-level simulator widely used in prefetching research. We wrote an LLC temporal prefetcher with a pluggable replacement policy and built per-entry accounting of usefulness.</p>
+
+<h3>4.1 Simulated system</h3>
+<table>
+<tr><th style="width:30%">Component</th><th>Configuration</th></tr>
+<tr><td>Core</td><td>1 out-of-order core, bimodal branch predictor (ChampSim defaults); 4 cores in Chapter 12</td></tr>
+<tr><td>Cache prefetchers</td><td>None at L1D and L2; our temporal prefetcher at the LLC</td></tr>
+<tr><td>LLC data replacement</td><td>LRU (unchanged across all runs; only the <i>metadata</i> policy varies)</td></tr>
+<tr><td>Metadata table</td><td>256 sets × 16 ways = <b>4,096 entries</b> by default (about 16 KB at an assumed 4 bytes per entry); swept from 256 to 65,536</td></tr>
+<tr><td>Training</td><td>Per-PC: a 1,024-entry table remembers each load PC's last LLC miss; when that PC misses again on line B, the pair (previous miss A → B) is stored</td></tr>
+<tr><td>Prediction</td><td>On every LLC demand access, look up the line as a trigger; on a hit, prefetch the target into the LLC (degree 1 by default)</td></tr>
+<tr><td>Simulation window</td><td>20 M instructions warm-up, then 100 M measured instructions (4-core runs: 10 M + 50 M per core, Section 12.3)</td></tr>
+</table>
+
+<h3>4.2 Workloads</h3>
+<p>Ten memory-intensive traces from the DPC-3 trace set, chosen by LLC misses per kilo-instruction: <b>403.gcc, 437.leslie3d, 450.soplex, 462.libquantum, 482.sphinx3</b> (SPEC CPU2006) and <b>605.mcf (two traces), 619.lbm, 620.omnetpp, 623.xalancbmk</b> (SPEC CPU2017). Each trace is simulated at up to five different starting points (skipping 0, 300 M, 600 M, 900 M or 1,200 M instructions), which gives <b>42 trace-windows</b>; gcc and xalancbmk are too short for more than one. Late in the project we added three <b>GAP</b> graph-analytics traces (bfs, cc, pr) from the public ML-DPC trace set (Section 9.5).</p>
+
+<h3>4.3 Measuring utility: following a prefetch from issue to use</h3>
+<p>ChampSim does not tell a prefetcher whether its prefetch was used, so we built a three-step attribution chain:</p>
+<figure>
+<svg viewBox="0 0 700 92" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="10.5">
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#75746f"/></marker></defs>
+  <rect x="4" y="8" width="210" height="72" rx="6" fill="#eef4fc" stroke="#9ec5f4"/>
+  <text x="16" y="28" font-weight="700" fill="#0b0b0b">1 · Issue</text>
+  <text x="16" y="46" fill="#3d3c39">The entry's ID rides along in the</text><text x="16" y="60" fill="#3d3c39">prefetch request's 32-bit metadata</text><text x="16" y="74" fill="#3d3c39">field.</text>
+  <rect x="244" y="8" width="210" height="72" rx="6" fill="#eef4fc" stroke="#9ec5f4"/>
+  <text x="256" y="28" font-weight="700" fill="#0b0b0b">2 · Fill</text>
+  <text x="256" y="46" fill="#3d3c39">When the prefetched line lands in</text><text x="256" y="60" fill="#3d3c39">the LLC, remember line → entry ID.</text><text x="256" y="74" fill="#3d3c39">If already resident: “redundant”.</text>
+  <rect x="484" y="8" width="212" height="72" rx="6" fill="#eef4fc" stroke="#9ec5f4"/>
+  <text x="496" y="28" font-weight="700" fill="#0b0b0b">3 · Credit</text>
+  <text x="496" y="46" fill="#3d3c39">A later demand hit on that line</text><text x="496" y="60" fill="#3d3c39">credits the entry (if it still exists;</text><text x="496" y="74" fill="#3d3c39">else count an “orphaned” hit).</text>
+  <line x1="214" y1="44" x2="242" y2="44" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar3)"/>
+  <line x1="454" y1="44" x2="482" y2="44" stroke="#75746f" stroke-width="1.3" marker-end="url(#ar3)"/>
+</svg>
+<figcaption><b>Figure 4.1.</b> Per-entry utility accounting. This chain also lets the policies learn from prefetch outcomes at run time.</figcaption>
+</figure>
+
+<h3>4.4 Bugs found and fixed</h3>
+<ul>
+<li><b>Prefetches dropped at page boundaries.</b> ChampSim's <code>prefetch_line</code> silently discards any prefetch whose target lies on a different 4 KB page from the trigger. This is right for spatial prefetchers but wrong for temporal ones, whose targets are arbitrary addresses. We added a cross-page path for our prefetchers. It raised useful prefetches per metadata hit (SRRIP 0.23% → 0.66%, Mockingjay 17.4% → 21.6%) but did not change IPC conclusions.</li>
+<li><b>Training on hits.</b> An early design trained on all accesses and learned pairs of lines that were already cached, so it could never be useful. Training was moved to LLC misses only, keyed per PC.</li>
+<li><b>Redundant prefetch reporting.</b> ChampSim was changed so that a prefetch which finds its line already in the LLC is reported back, letting us count redundant prefetches.</li>
+<li><b>Multi-core builds were silently single-core.</b> ChampSim's build script sets the core count with a <code>sed</code> pattern (<code>\&lt;NUM_CPUS 1\&gt;</code>) that only GNU sed understands. On macOS the pattern matched nothing, so a “4-core” build was really a 1-core build, and running it with four traces failed. We replaced it with a portable pattern and now check that every multi-core run reports “Number of CPUs: 4”.</li>
+</ul>
+
+<h3>4.5 One binary, many policies</h3>
+<p>The main prefetcher (<code>triangel_cfg</code>) selects the policy, table size, shadow size, prefetch degree and other options from environment variables at run time. Later variants (Hawkeye, Triangel filters, global Markov, ODMR) were built as copies. Each was checked to produce <b>byte-identical output</b> to the original when its new options are off, so that results stay comparable. Every single-core result in this report comes from full 120 M-instruction runs.</p>
+<p>For Chapter 12, the three prefetchers used there (<code>triangel_cfg</code>, <code>triangel_odmr</code>, <code>triangel_hk</code>) received one shared multi-core patch (Section 12.2). It changes nothing on core 0, so the rebuilt single-core binaries were compared with the old ones. Output was byte-identical for SRRIP, Mockingjay, the utility predictor, the oracle, ODMR, Hawkeye and reuse × utility on sphinx3 and mcf-1644B, so every single-core number in this report still stands.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>The infrastructure attributes every useful prefetch to the metadata entry that caused it. Stage 1, the oracle and all the learning policies depend on that.</p></div>
+</section>
+
+<!-- ============ 5 STAGE 1 ============ -->
+<section class="chapter">
+<h2><span class="num">5</span>Stage 1: hit count is not utility</h2>
+<p class="lede">For each metadata entry we recorded how often it was hit and how many useful prefetches it produced, then measured how strongly the two are related. Under SRRIP they are nearly unrelated; under Mockingjay they are only weakly related.</p>
+
+<div class="tiles three">
+  <div class="tile"><div class="v">0.21 / 0.30</div><div class="k">Spearman ρ between hit count and utility, pooled over 10 traces (SRRIP / Mockingjay)</div></div>
+  <div class="tile"><div class="v">95.8%</div><div class="k">of SRRIP's metadata hits land on entries that never produce a useful prefetch</div></div>
+  <div class="tile"><div class="v">0.6% → 21.6%</div><div class="k">useful prefetches per metadata hit, SRRIP → Mockingjay</div></div>
+</div>
+
+<table>
+<tr><th>Trace</th><th class="n">SRRIP: entries hit</th><th class="n">useful / hit</th><th class="n">hits on never-useful entries</th><th class="n">ρ</th><th class="n">MJ: useful / hit</th><th class="n">MJ: never-useful hits</th><th class="n">MJ ρ</th></tr>
+<tr><td>gcc</td><td class="n">5,511</td><td class="n">0.0%</td><td class="n">100%</td><td class="n">–</td><td class="n">0.0%</td><td class="n">100%</td><td class="n">–</td></tr>
+<tr><td>soplex</td><td class="n">35,244</td><td class="n">0.1%</td><td class="n">99.3%</td><td class="n">0.10</td><td class="n">30.4%</td><td class="n">44.6%</td><td class="n">0.43</td></tr>
+<tr><td>libquantum</td><td class="n">0</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">33.8%</td><td class="n">65.8%</td><td class="n">0.08</td></tr>
+<tr><td>sphinx3</td><td class="n">680</td><td class="n">0.0%</td><td class="n">100%</td><td class="n">–</td><td class="n">83.4%</td><td class="n">5.9%</td><td class="n">0.80</td></tr>
+<tr><td>mcf-1644B</td><td class="n">46,631</td><td class="n">1.2%</td><td class="n">91.7%</td><td class="n">0.22</td><td class="n">5.3%</td><td class="n">0.4%</td><td class="n">0.89</td></tr>
+<tr><td>mcf-665B</td><td class="n">35,643</td><td class="n">0.0%</td><td class="n">100%</td><td class="n">0.03</td><td class="n">0.2%</td><td class="n">93.3%</td><td class="n">−0.12</td></tr>
+<tr><td>omnetpp</td><td class="n">16,710</td><td class="n">0.0%</td><td class="n">99.9%</td><td class="n">0.05</td><td class="n">28.5%</td><td class="n">45.3%</td><td class="n">0.23</td></tr>
+<tr><td>xalancbmk</td><td class="n">4,357</td><td class="n">0.7%</td><td class="n">96.7%</td><td class="n">0.18</td><td class="n">2.4%</td><td class="n">92.7%</td><td class="n">0.24</td></tr>
+<tr class="hl"><td>Pooled (10 traces)</td><td class="n">144,776</td><td class="n">0.6%</td><td class="n">95.8%</td><td class="n">0.21</td><td class="n">21.6%</td><td class="n">56.0%</td><td class="n">0.30</td></tr>
+</table>
+<p class="tcap">Table 5.1. Hit count vs utility per metadata entry (window 0, 4,096 entries, cross-page prefetching). leslie3d and lbm have no metadata hits under either policy and are omitted.</p>
+
+<h3>What this means</h3>
+<ul>
+<li><b>SRRIP protects the wrong entries.</b> Almost every hit it achieves is on an entry that never produces a useful prefetch. Usually the target line is already in the LLC, so the prefetch is <i>redundant</i>. Pooled over the ten traces, over 99% of SRRIP's issued prefetches find their line already resident.</li>
+<li><b>A better reuse policy helps, but does not fix it.</b> Mockingjay raises useful prefetches per hit from 0.6% to 21.6%, but more than half of its hits are still on never-useful entries, and on mcf-665B and xalancbmk it is almost all of them.</li>
+<li>Where Mockingjay's correlation is high (sphinx3, mcf-1644B), reuse and utility happen to line up for the entries it keeps. This varies a lot from workload to workload.</li>
+</ul>
+<div class="callout good"><div class="label">Takeaway</div><p>Hit rate is a poor guide to which metadata is valuable. This justifies looking at utility directly (Gate A, informally passed).</p></div>
+</section>
+
+<!-- ============ 6 PHASE 1 ============ -->
+<section class="chapter">
+<h2><span class="num">6</span>Phase 1: the baselines (SRRIP and Mockingjay)</h2>
+<p class="lede">Before building anything new, we measured the existing policies on all 42 trace-windows. Two findings changed the direction of the project: SRRIP does nothing at 4,096 entries, and Mockingjay's benefit comes entirely from which entry it evicts, not from refusing insertions.</p>
+
+<table>
+<tr><th>Comparison (42 trace-windows, 4,096 entries)</th><th class="n">Geomean IPC change</th></tr>
+<tr><td>SRRIP vs <b>no prefetching at all</b></td><td class="n">+0.009%</td></tr>
+<tr><td>Mockingjay vs SRRIP</td><td class="n">+0.363%</td></tr>
+<tr><td>Mockingjay <i>without bypass</i> vs SRRIP</td><td class="n">+0.362%</td></tr>
+</table>
+
+<h3>6.1 SRRIP is equivalent to no prefetcher at this size</h3>
+<p>With 4,096 entries, the Triangel-style prefetcher with SRRIP changes performance by less than 0.01%. Section 10.2 shows why: the workloads' useful metadata needs tens to hundreds of thousands of entries, and below that SRRIP thrashes. Two consequences: (1) all gains in this report are effectively gains over “no temporal prefetching”, and (2) “storage saved at equal IPC <i>versus SRRIP</i>” is a meaningless measure here, because SRRIP's IPC is flat. We therefore compare against <b>Mockingjay</b> when measuring storage.</p>
+
+<h3>6.2 Mockingjay's bypass does not matter</h3>
+<p>Mockingjay can refuse to insert an entry it predicts will not be reused soon. One might think this admission control is what helps. It is not: with bypass switched off, the geomean is identical (+0.362% vs +0.363%). On soplex Mockingjay bypasses 30K–157K insertions per window and gains exactly the same without bypass. Its value is in <b>choosing the victim</b>, which settled an open question raised in the revised problem statement.</p>
+
+<h3>6.3 Per-trace picture</h3>
+<p>Mockingjay gains on sphinx3 (+1.99% average over 5 windows) and soplex (+0.64%), and very little elsewhere. gcc and lbm have no exploitable metadata hits under any policy, and libquantum has almost none. These traces remain in all averages, which dilutes every policy's geomean equally.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>The bar to beat is Mockingjay: +0.36% over SRRIP, all of it from eviction choice. At this table size SRRIP is the same as having no temporal prefetcher.</p></div>
+</section>
+
+<!-- ============ 7 ORACLE ============ -->
+<section class="chapter">
+<h2><span class="num">7</span>Phase 2: the utility oracle, an upper bound</h2>
+<p class="lede">To find out whether utility-aware replacement is worth pursuing, we built a policy that knows the future. It evicts the entry whose next useful lookup is furthest away. It gains about four times as much as Mockingjay and needs about half the table for the same IPC, which passed our go/no-go Gate B.</p>
+
+<h3>7.1 How the oracle works</h3>
+<ol>
+<li><b>Record.</b> A run without prefetching records every LLC demand access, fill and eviction, with cycle times.</li>
+<li><b>Replay offline.</b> A separate C++ program replays the stream with an <i>unbounded</i> metadata table and marks each lookup that would yield a <b>useful</b> prefetch: the target is not resident, its next demand would have missed, the prefetch has at least 200 cycles of lead time, and the line survives in the cache until it is used. This gives, for every trigger, the times of its future useful lookups.</li>
+<li><b>Decide in-simulation.</b> Inside ChampSim, the oracle policy uses that future to evict the entry whose <b>next useful lookup is furthest away</b> (Belady's MIN applied to useful lookups only). It bypasses an insertion that would not be useful sooner than every resident entry. Training and prefetching are unchanged; only the keep/evict decisions use foresight.</li>
+</ol>
+<p><b>Validation.</b> The offline replay matches the simulator's metadata lookups exactly (sphinx3, soplex) or to within 16 in 4 million (mcf), and its residency reconstruction agrees with the simulator 100% of the time over 9 M accesses. The replay predicts the in-simulator oracle's useful prefetches closely (sphinx3: 87,882 replayed vs 86,812 simulated). It is less accurate on mcf at later windows (about 2× high) and on libquantum (far too low), so the replay serves as a guide. Every IPC number in this report comes from the simulator.</p>
+
+<h3>7.2 Results across all 42 trace-windows</h3>
+<table>
+<tr><th>Trace</th><th class="n">Windows</th><th class="n">Mockingjay vs SRRIP</th><th class="n">Oracle vs SRRIP (avg)</th><th class="n">Oracle range</th><th class="n">MJ share of oracle gain</th></tr>
+<tr><td>sphinx3</td><td class="n">5</td><td class="n">+1.99%</td><td class="n">+3.80%</td><td class="n">+3.26 … +4.50</td><td class="n">52%</td></tr>
+<tr><td>soplex</td><td class="n">5</td><td class="n">+0.64%</td><td class="n">+2.12%</td><td class="n">+1.71 … +2.68</td><td class="n">30%</td></tr>
+<tr><td>leslie3d</td><td class="n">5</td><td class="n">0.00%</td><td class="n">+1.56%</td><td class="n">+1.19 … +1.79</td><td class="n">0%</td></tr>
+<tr><td>omnetpp</td><td class="n">5</td><td class="n">+0.12%</td><td class="n">+1.35%</td><td class="n">+1.24 … +1.53</td><td class="n">9%</td></tr>
+<tr><td>mcf-1644B</td><td class="n">5</td><td class="n">+0.16%</td><td class="n">+1.26%</td><td class="n">+0.63 … +2.16</td><td class="n">13%</td></tr>
+<tr><td>mcf-665B</td><td class="n">5</td><td class="n">+0.03%</td><td class="n">+1.12%</td><td class="n">+0.93 … +1.29</td><td class="n">3%</td></tr>
+<tr><td>xalancbmk</td><td class="n">1</td><td class="n">+0.06%</td><td class="n">+0.28%</td><td class="n">–</td><td class="n">21%</td></tr>
+<tr><td>libquantum</td><td class="n">5</td><td class="n">+0.11%</td><td class="n">+0.15%</td><td class="n">+0.12 … +0.17</td><td class="n">73%</td></tr>
+<tr><td>gcc, lbm</td><td class="n">1, 5</td><td class="n">0.00%</td><td class="n">0.00%</td><td class="n">–</td><td class="n">–</td></tr>
+<tr class="hl"><td>Geomean, all 42</td><td class="n">42</td><td class="n">+0.363%</td><td class="n">+1.354%</td><td class="n"></td><td class="n">27%</td></tr>
+</table>
+<p class="tcap">Table 7.1. Oracle vs Mockingjay, 4,096 entries. The oracle is at or above Mockingjay at every one of the 42 points.</p>
+
+<h3>7.3 Storage at equal performance</h3>
+<p>The project's headline framing is how much smaller the table can be for the same IPC. Against Mockingjay, the oracle roughly <b>halves the table</b>:</p>
+<ul>
+<li><b>soplex:</b> oracle at 2,048 entries (IPC 0.3501) beats Mockingjay at 4,096 (0.3487). Interpolated, the oracle needs 0.28× the table.</li>
+<li><b>mcf-1644B:</b> oracle at 4,096 entries (0.1506) matches Mockingjay at 8,192 (0.1507).</li>
+<li><b>sphinx3:</b> oracle at 2,048 entries (0.6888) is just below Mockingjay at 4,096 (0.6904). Interpolated, it needs 0.56×.</li>
+</ul>
+
+<div class="callout"><div class="label">Gate B (agreed by the team): passed</div>
+<p>Pass if either (a) the oracle matches Mockingjay's IPC with a table at least 2× smaller on at least 2 of 3 swept traces, or (b) the oracle beats Mockingjay by at least 1 percentage point at 4,096 entries on at least 3 traces. <b>(a)</b> was met on soplex and mcf-1644B. <b>(b)</b> was met on all three: sphinx3 +1.24 points, soplex +1.08, mcf-1644B +2.26.</p></div>
+
+<h3>7.4 A striking case: leslie3d</h3>
+<p>On leslie3d, SRRIP and Mockingjay get <b>zero</b> metadata hits, while the oracle gets 12,288 hits and +1.2% to +1.8% IPC. This pattern fits a repeating access sequence longer than the table: recency-based policies keep evicting each entry just before it is needed, while a Belady-style policy keeps a fixed subset. A thrash-resistance experiment (Section 8.4) did not confirm this explanation, and the cause is still open.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>There is real headroom: +1.35% versus +0.36%, and about half the storage at equal IPC. The absolute numbers are small because the 4,096-entry table is small for these workloads; Chapter 10 shows the headroom grows with size.</p></div>
+</section>
+
+<!-- ============ 8 PREDICTOR ============ -->
+<section class="chapter">
+<h2><span class="num">8</span>Phase 3: a profile-free utility predictor</h2>
+<p class="lede">The oracle needs the future; real hardware does not have it. We designed a small predictor that estimates, at run time and without offline profiling, how useful an entry is likely to be. It slightly beats Mockingjay on average, but captures only about 30% of the oracle's gain. A diagnosis experiment explains why.</p>
+
+<h3>8.1 How it works</h3>
+<p>The predictor is a <b>counter table, not a machine-learning model</b>. It is structurally similar to the per-PC predictors in Hawkeye, SHiP and Mockingjay. What differs is the event it counts.</p>
+<ol>
+<li><b>Signature.</b> Each metadata entry is tagged with a 10-bit hash of the load PC that created it (1,024 signatures).</li>
+<li><b>Two counters per signature:</b> <i>useful</i> and <i>resolved</i>. Their smoothed ratio <code>(useful + 1) / (resolved + 4)</code> is the predicted utility; an unseen signature starts at 0.25. When <i>resolved</i> passes 1,023, both counters are halved, so old history fades.</li>
+<li><b>Eviction:</b> the entry with the lowest predicted utility goes. Ties go to SRRIP order.</li>
+<li><b>Admission:</b> a new entry whose score is below every resident entry's is not inserted, except in sampled sets, which always admit so learning never stops.</li>
+</ol>
+
+<h3>8.2 The hard part: where do training labels come from?</h3>
+<table>
+<tr><th style="width:22%">Training method</th><th>Idea</th><th style="width:30%">Outcome (sphinx3 / soplex / mcf-1644B, vs SRRIP)</th></tr>
+<tr><td><b>Own outcomes</b> (<code>util</code>)</td><td>Learn from whether each entry's own prefetches were useful, redundant or wasted.</td><td>+0.00% / +1.01% / −0.22%. <b>Fails</b>: a table that rarely hits gets almost no feedback, so it learns to reject almost everything.</td></tr>
+<tr><td><b>Sampled shadow</b> (<code>util_sampled</code>)</td><td>A shadow copy of 1 in 8 table sets sees <i>every</i> training pair. A pair counts as useful if the same A → B pair recurs before the shadow evicts it. This lets the predictor learn about entries the real table would never keep.</td><td><b>Works best.</b> 64-way shadow: +3.14% / +0.86% / +0.95%. 16-way shadow (12.5% of table storage): +2.94% / +0.90% / −0.17%.</td></tr>
+<tr><td><b>Imitate the oracle</b> (<code>util_oracle</code>)</td><td>At each insertion the predictor is told whether the oracle's recorded future shows this trigger ever being useful.</td><td>+0.48% / +0.24% / +1.87%. Not a clean upper bound: results varied between two versions of the code; cause not found.</td></tr>
+</table>
+<p>The chosen design is the <b>16-way sampled shadow with BRRIP-style insertion</b>: new entries are placed “distant” except one in 32, which helps slightly everywhere at no cost. Its storage overhead is a shadow of 32 sets × 16 ways, about 12.5% of the 4,096-entry table, plus the 1,024 × 2 counters.</p>
+
+<h3>8.3 Results</h3>
+<table>
+<tr><th>Configuration (4,096 entries)</th><th class="n">42-point geomean vs SRRIP</th><th class="n">Share of oracle gain</th></tr>
+<tr><td>Mockingjay</td><td class="n">+0.363%</td><td class="n">27%</td></tr>
+<tr><td>Utility predictor, 16-way shadow</td><td class="n">+0.380%</td><td class="n">28%</td></tr>
+<tr class="hl"><td>Utility predictor, 16-way shadow + BRRIP insertion (final)</td><td class="n">+0.401%</td><td class="n">30%</td></tr>
+<tr><td>Oracle</td><td class="n">+1.354%</td><td class="n">100%</td></tr>
+</table>
+<p>Per trace (average over windows), the predictor beats Mockingjay on sphinx3 (+2.40% vs +1.99%) and mcf-665B (+0.15% vs +0.03%), ties on soplex and xalancbmk, and loses on mcf-1644B (−0.06% vs +0.16%), omnetpp and libquantum. The first three-trace result, 91% / 49% / 44% of the oracle's gain, turned out to be the best case.</p>
+
+<h3>8.4 Diagnosis: the shadow measures reuse, not utility</h3>
+<p>We ran the predictor alongside the oracle's labels to see how often they agree:</p>
+<ul>
+<li>The shadow labels <b>under 1%</b> of pairs as useful at 16 and 64 ways (3–6% at 256 ways). The oracle labels <b>17–58%</b> useful.</li>
+<li>A 16-way shadow has the same capacity as a real table set, so “did this pair recur before the shadow evicted it?” is really “would an LRU table of this size have hit?”. That is a <b>reuse</b> question, the same thing Mockingjay already predicts.</li>
+<li>Larger shadows see more recurrences (mcf-1644B reaches +1.85% with 256 ways), but cost 200% of the table, and on sphinx3 every PC then looks useful, so the predictor learns nothing (+0.00%).</li>
+<li>A dual short + long shadow beats Mockingjay on four of five traces but needs 38% extra storage.</li>
+<li>leslie3d and omnetpp do not respond to any variant (+0.00% to +0.11%), although the oracle gains +1.5% and +1.3% there.</li>
+</ul>
+
+<h3>8.5 Storage at equal IPC</h3>
+<p>To match Mockingjay's IPC at 4,096 entries, the predictor needs about <b>0.74×</b> the table on sphinx3 and <b>0.66×</b> on soplex. Including its own 12.5% shadow, that becomes roughly <b>0.86×</b> and <b>0.78×</b>. The oracle needs 0.56× and 0.28×. On mcf-1644B the predictor never reaches Mockingjay's IPC below 7,000 entries.</p>
+
+<div class="callout warn"><div class="label">Gate C: not clearly met</div><p>The predictor is a working, profile-free design that never does worse than Mockingjay on average, but it recovers only about 30% of the available gain and saves about 15–20% storage, not the roughly 2× the oracle shows. Following the plan agreed in the revised problem statement, this is reported as a bounded result.</p></div>
+</section>
+
+<!-- ============ 9 GENERALITY ============ -->
+<section class="chapter">
+<h2><span class="num">9</span>Phase 4: does it generalise? Table sizes, prefetcher designs, GAP</h2>
+<p class="lede">We changed one thing at a time: the table size, the prefetcher's lookup degree, the way it learns pairs, Triangel's training filters, and the benchmark suite. In every setting the oracle shows clear headroom. The practical predictors help in some settings and not in others.</p>
+
+<h3>9.1 Table size: 256 to 65,536 entries</h3>
+<figure>
+<img src="fig/sweep.svg" alt="Line charts of IPC gain over no prefetching versus metadata table size for sphinx3, soplex and mcf-1644B under SRRIP, Mockingjay, the utility predictor and the oracle">
+<figcaption><b>Figure 9.1.</b> IPC gain over no prefetching as the metadata table grows (window 0). SRRIP stays flat until the table approaches the working set (sphinx3: +15% at 32K entries, +58% at 64K). The oracle is highest at every size, and the gap between policies is largest just before SRRIP's cliff. Values are in Appendix C.</figcaption>
+</figure>
+<ul>
+<li>At very small tables (256–1,024 entries) every policy is close to zero; there is too little room to keep anything.</li>
+<li>At <b>16K entries on sphinx3</b> the oracle gains +16.9% over SRRIP, Mockingjay +12.4% and the utility predictor +10.3%. At 32K: +16.9%, +14.7% and +8.8%. Here the utility predictor falls <i>behind</i> Mockingjay: its signal does not scale.</li>
+<li>At <b>64K entries</b> sphinx3's metadata fits and all policies are within 1% of each other. soplex is still below its working set: oracle +14.0%, Mockingjay +5.9%, predictor +2.8%.</li>
+</ul>
+
+<h3>9.2 A Triage-style chained prefetcher (degree 4)</h3>
+<p>Triage follows chains: after prefetching B from A, it looks up B and prefetches its successor, and so on. We added this option (up to 4 steps). SRRIP barely benefits, because its table rarely hits. Over all 30 trace-windows of six traces, the gain over degree-4 SRRIP is <b>Mockingjay +0.40%</b> and <b>utility predictor +0.57%</b>. At window 0 the predictor wins on sphinx3 (+3.22% vs +1.97%), soplex (+0.97% vs +0.32%) and mcf-665B, and both lose on mcf-1644B. Because this is the same code with a degree option, it is weaker evidence than a separately built prefetcher.</p>
+
+<h3>9.3 A different prefetcher: global Markov with two successors</h3>
+<p>To substitute for the unidentifiable “ICP”, we built a structurally different temporal prefetcher in the style of the Markov prefetcher (Joseph &amp; Grunwald, ISCA 1997) and STMS/Domino. It learns pairs from the <b>global</b> miss stream (all PCs interleaved) and keeps <b>two</b> successors per trigger. Its correlations are much noisier.</p>
+<table>
+<tr><th>Trace (window 0, 4,096 entries)</th><th class="n">Global SRRIP vs no prefetch</th><th class="n">Utility predictor vs global SRRIP</th><th class="n">Useful prefetches SRRIP → predictor</th></tr>
+<tr><td>sphinx3</td><td class="n">0.00%</td><td class="n">+3.15%</td><td class="n">0 → 55,752</td></tr>
+<tr><td>soplex</td><td class="n">0.00%</td><td class="n">+0.78%</td><td class="n">62 → 23,416</td></tr>
+<tr><td>omnetpp</td><td class="n">0.00%</td><td class="n">+0.13%</td><td class="n">4 → 4,000</td></tr>
+<tr><td>mcf-1644B</td><td class="n">−0.08%</td><td class="n">+0.07%</td><td class="n">226 → 17</td></tr>
+<tr><td>leslie3d</td><td class="n">0.00%</td><td class="n">0.00%</td><td class="n">0 → 1</td></tr>
+<tr class="hl"><td>Geomean (5 traces)</td><td class="n"></td><td class="n">+0.82%</td><td class="n"></td></tr>
+</table>
+<p>With global training, SRRIP is useless, while the utility predictor recovers most of the per-PC design's gains. Offline replay shows the oracle would make thousands to tens of thousands of useful prefetches on every one of these traces where SRRIP makes almost none (for example, sphinx3: 0 → 53,602). Replacement therefore matters <i>more</i> for noisier prefetchers. The in-simulator Mockingjay and oracle runs for this design did not finish in time.</p>
+
+<h3>9.4 Triangel's training filters</h3>
+<p>Real Triangel does not store every pair. Per-PC <i>ReuseConf</i> and <i>PatternConf</i> counters, trained by a history sampler, block pairs from PCs whose patterns do not recur. We implemented these filters as an option, following the paper's structure with simplified constants.</p>
+<table>
+<tr><th>Trace (window 0)</th><th class="n">Training events blocked</th><th class="n">Filter + SRRIP vs SRRIP</th><th class="n">Filter + predictor vs SRRIP</th><th class="n">Predictor alone vs SRRIP</th></tr>
+<tr><td>sphinx3</td><td class="n">99.7%</td><td class="n">+2.80%</td><td class="n">+2.73%</td><td class="n">+3.06%</td></tr>
+<tr><td>leslie3d</td><td class="n">98.1%</td><td class="n">+0.51%</td><td class="n">+0.37%</td><td class="n">+0.06%</td></tr>
+<tr><td>soplex</td><td class="n">96.6%</td><td class="n">+0.49%</td><td class="n">+0.70%</td><td class="n">+0.92%</td></tr>
+<tr><td>omnetpp</td><td class="n">97.0%</td><td class="n">+0.07%</td><td class="n">+0.11%</td><td class="n">+0.09%</td></tr>
+<tr><td>mcf-1644B</td><td class="n">≈100%</td><td class="n">−0.23%</td><td class="n">−0.23%</td><td class="n">−0.18%</td></tr>
+<tr class="hl"><td>Geomean (5 traces)</td><td class="n"></td><td class="n">+0.72%</td><td class="n">+0.73%</td><td class="n">+0.78%</td></tr>
+</table>
+<p>The filter alone captures most of what a smart replacement policy achieves (+0.72%), and adding the predictor on top adds nothing. This is consistent with Triangel's own finding that once training is filtered, replacement matters little. Filtering is a crude form of utility-aware <i>admission</i>. At our 4,096-entry size the filter's reuse window is tiny, so it blocks 96–100% of training. On mcf-1644B it blocks everything and issues no prefetches at all.</p>
+
+<h3>9.5 GAP graph workloads</h3>
+<p>We downloaded three public GAP ChampSim traces (bfs-10, cc-5, pr-3; ML-DPC trace set; the input graph is not documented) and ran the standard configuration.</p>
+<table>
+<tr><th>GAP trace</th><th class="n">SRRIP vs no prefetch</th><th class="n">Utility predictor</th><th class="n">Hawkeye</th><th class="n">Oracle</th><th class="n">Oracle useful prefetches</th></tr>
+<tr><td>bfs-10</td><td class="n">0.00%</td><td class="n">+0.19%</td><td class="n">+0.21%</td><td class="n">+0.69%</td><td class="n">22,772</td></tr>
+<tr><td>cc-5</td><td class="n">−0.02%</td><td class="n">−0.06%</td><td class="n">−0.08%</td><td class="n">+1.08%</td><td class="n">117,878</td></tr>
+<tr><td>pr-3</td><td class="n">−0.07%</td><td class="n">−0.31%</td><td class="n">−0.14%</td><td class="n">+1.96%</td><td class="n">327,378</td></tr>
+</table>
+<p class="tcap">Table 9.4. GAP results, gains over SRRIP unless stated (4,096 entries, window 0). Mockingjay runs on GAP were cancelled to shorten the job queue.</p>
+<p>The pattern repeats on a different suite: the oracle finds +0.7% to +2.0%, and the practical policies find little or lose slightly. On pr-3, the predictor issues 3× more prefetches than SRRIP but they are mostly not useful.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>The oracle's headroom is not an artefact of one design, one size or one suite. The predictor's advantage over Mockingjay holds at degree 4 and with global training, but not at large tables, with Triangel's filters, or on GAP.</p></div>
+</section>
+
+<!-- ============ 10 PHASE 5 ============ -->
+<section class="chapter">
+<h2><span class="num">10</span>Phase 5: Prophet-style profiling, large tables, and a control experiment</h2>
+<p class="lede">Three questions remained. How does a profile-guided policy like Prophet compare? How large must the table be for any of this to matter? And is the oracle's advantage really due to the utility objective, or just to knowing the future?</p>
+
+<h3>10.1 A Prophet-style profile-guided policy</h3>
+<p>Prophet profiles the program once and gives each load PC a hint. We modelled its metadata hints: a profiling run with a large table records each PC's prefetch accuracy (useful ÷ issued). Then (i) PCs below an accuracy threshold (assumed 1%; the paper gives no value) are not inserted, and (ii) the others get a 2-bit priority from their accuracy, and the lowest-priority entry is evicted. We did not model table resizing, hint delivery or merging across inputs, so this is a Prophet-<i>style</i> baseline.</p>
+<table>
+<tr><th>Trace (window 0, 4,096 entries)</th><th class="n">Prophet-style</th><th class="n">Oracle</th><th>Why</th></tr>
+<tr><td>mcf-1644B</td><td class="n">+1.82%</td><td class="n">+2.16%</td><td>Its insertion filter discards PCs holding 99.3% of entries: 84% of the oracle's gain.</td></tr>
+<tr><td>leslie3d</td><td class="n">+0.51%</td><td class="n">+1.52%</td><td>Filter discards 82.7% of entries; +4.8% at 64K entries (oracle +5.3%).</td></tr>
+<tr><td>soplex</td><td class="n">+0.10%</td><td class="n">+1.75%</td><td></td></tr>
+<tr><td>sphinx3</td><td class="n">0.00%</td><td class="n">+3.46%</td><td>93% of entries come from high-accuracy PCs, so nothing is filtered and it reduces to LRU.</td></tr>
+<tr><td>omnetpp</td><td class="n">0.00%</td><td class="n">+1.26%</td><td></td></tr>
+</table>
+<p><b>It is fragile.</b> The mcf gain disappears if the threshold is 10% or higher (−0.22%); it rests on a single PC with 8.5% accuracy. The leslie3d gain does not reproduce in a different window (+0.03% at 300 M). Profile-guided and profile-free approaches succeed on <i>different</i> traces: Prophet-style on mcf and leslie3d, where our predictor fails, and our predictor on sphinx3 and soplex, where Prophet-style fails.</p>
+
+<h3>10.2 How big must the table be? The “regime” question</h3>
+<figure>
+<img src="fig/regime.svg" alt="Bar chart comparing a 262,144-entry SRRIP table and a 4,096-entry oracle in IPC gain over no prefetching for six traces">
+<figcaption><b>Figure 10.1.</b> A very large table with plain SRRIP (262,144 entries, about 1 MB at 4 bytes per entry, similar to Triangel's metadata budget) compared with the 4,096-entry oracle (window 0). Size dominates policy by an order of magnitude.</figcaption>
+</figure>
+<p>With 262,144 entries, plain SRRIP gains +61% on sphinx3, +34% on soplex, +11% on leslie3d, +6.2% on omnetpp and +3.3% on mcf-1644B over no prefetching. The useful metadata of these workloads ranges from about 63K entries (sphinx3) to 3 million (mcf-1644B). SRRIP has a sharp <b>cliff</b>: nothing until the table nearly holds the working set (sphinx3: +0.3% at 16K, +15% at 32K, +58% at 64K). Smarter policies smooth the cliff and reach a given IPC with 1.1–1.8× less table (Mockingjay, predictor) or 1.4–3.6× less (oracle) than SRRIP in this region (interpolated, one window).</p>
+
+<h3>10.3 Control: is it utility, or just foresight?</h3>
+<p>The oracle differs from Mockingjay in two ways: it knows the future, and it optimises utility instead of reuse. To separate them, we built <b>oracle_reuse</b>: the same perfect future knowledge, but plain Belady over <i>all</i> lookups (a reuse objective).</p>
+<table>
+<tr><th>Trace and table size</th><th class="n">Utility oracle vs SRRIP</th><th class="n">Reuse oracle vs SRRIP</th><th>Does utility add something?</th></tr>
+<tr><td>soplex, 4K</td><td class="n">+1.75%</td><td class="n">+0.71%</td><td><b>Yes</b> (+1.0 pt)</td></tr>
+<tr><td>soplex, 16K</td><td class="n">+4.45%</td><td class="n">+3.30%</td><td><b>Yes</b> (+1.1 pt)</td></tr>
+<tr><td>soplex, 64K</td><td class="n">+13.98%</td><td class="n">+10.13%</td><td><b>Yes</b> (+3.5 pt)</td></tr>
+<tr><td>sphinx3, 16K</td><td class="n">+16.85%</td><td class="n">+13.75%</td><td><b>Yes</b> (+2.7 pt)</td></tr>
+<tr><td>omnetpp, 4K</td><td class="n">+1.26%</td><td class="n">+0.44%</td><td><b>Yes</b> (+0.8 pt)</td></tr>
+<tr><td>leslie3d, 4K</td><td class="n">+1.52%</td><td class="n">+1.39%</td><td>Slightly (+0.1 pt)</td></tr>
+<tr><td>sphinx3, 4K</td><td class="n">+3.46%</td><td class="n">+3.50%</td><td>No</td></tr>
+<tr><td>sphinx3, 64K</td><td class="n">+0.72%</td><td class="n">+0.81%</td><td>No</td></tr>
+<tr><td>mcf-1644B, 4K</td><td class="n">+2.16%</td><td class="n">+2.40%</td><td>No</td></tr>
+</table>
+<p>Where the utility objective helps, it accounts for 47% to all of the oracle's lead over Mockingjay. Where it does not, foresight alone explains the gap. So the problem statement's thesis is <b>partly confirmed</b>: utility is a better objective than reuse on some workloads (soplex, omnetpp, sphinx3 mid-size) but not universally.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>Policy matters most in the zone just below a workload's working set, and that is where utility-awareness has the most to offer. At tiny tables nothing helps; at huge tables everything works.</p></div>
+</section>
+
+<!-- ============ 11 MORE POLICIES ============ -->
+<section class="chapter">
+<h2><span class="num">11</span>More policies: Hawkeye (Triage), reuse × utility, and ODMR</h2>
+<p class="lede">In the final implementation round we added the metadata policy Triage actually uses (Hawkeye), a hybrid of Mockingjay and our predictor, and a new policy that learns from each entry's own prefetch outcomes.</p>
+
+<h3>11.1 Hawkeye, as in Triage</h3>
+<p>We ported Hawkeye to the metadata table, following the CRC-2 reference code. It has 2,048 3-bit per-PC counters, OPTgen (a Belady simulation over past accesses) on every 8th set with a 128-access history, and 3-bit re-reference values. A first version differed from CRC-2 in four details and looked much better on a short run. It was corrected, and the CRC-2-faithful version is the one reported. Results on the six responsive traces (window 0): sphinx3 +1.37%, mcf-1644B +1.69%, leslie3d +0.38%, mcf-665B +0.18%, soplex +0.16%, omnetpp +0.13%. <b>Geomean +0.65%</b>, above Mockingjay (+0.49%) and level with our predictor (+0.68%). On mcf-1644B Hawkeye is the best practical policy (+1.69%), close to the Prophet-style policy (+1.82%).</p>
+
+<h3>11.2 Reuse × utility (<code>mj_util</code>)</h3>
+<p>This runs Mockingjay and the utility predictor together. An entry's keep-priority is <i>predicted utility ÷ (|estimated time to reuse| + 1)</i>: keep entries that are both useful and reused soon. It is the best practical policy on the six responsive traces (<b>+0.79%</b>) and over all 42 points gains <b>+0.43%</b>. It is also the only shadow-based policy that gains on mcf-1644B at window 0 (+0.46%).</p>
+
+<h3>11.3 ODMR: Outcome-Driven Metadata Replacement</h3>
+<p>The diagnosis in Section 8.4 showed that a per-PC predictor cannot observe utility. ODMR instead uses the one signal each entry <i>can</i> observe: <b>what happened to the prefetch it just issued</b>. The idea is our own, although per-entry confidence counters and prefetch-outcome feedback are long-established techniques in other contexts.</p>
+<ol>
+<li><b>Deferred promotion.</b> A lookup hit does not protect an entry. It is promoted only when its prefetched line is later demanded, and its 2-bit confidence rises.</li>
+<li><b>Redundancy is negative evidence.</b> If its prefetch finds the line already cached, confidence falls, and at zero the entry is marked for eviction. A reuse policy would do the opposite and protect it.</li>
+<li><b>Confidence-gated eviction.</b> The victim is a “distant”, zero-confidence entry. A proven entry that ages out loses one confidence step instead.</li>
+</ol>
+<p>Cost: 2 bits per entry on top of SRRIP. No PC table, no sampler, no shadow.</p>
+<table>
+<tr><th>ODMR result</th><th class="n">ODMR</th><th class="n">Mockingjay</th><th class="n">Utility predictor</th><th class="n">Oracle</th></tr>
+<tr><td>42-point geomean vs SRRIP (4K)</td><td class="n"><b>+0.45%</b></td><td class="n">+0.36%</td><td class="n">+0.40%</td><td class="n">+1.35%</td></tr>
+<tr><td>sphinx3, 16K entries</td><td class="n"><b>+13.15%</b></td><td class="n">+12.41%</td><td class="n">+10.25%</td><td class="n">+16.85%</td></tr>
+<tr><td>soplex, 16K entries</td><td class="n"><b>+2.51%</b></td><td class="n">+2.08%</td><td class="n">+2.34%</td><td class="n">+4.45%</td></tr>
+<tr><td>leslie3d, 16K entries</td><td class="n">+0.74%</td><td class="n">+0.85%</td><td class="n">+0.59%</td><td class="n">+5.80%</td></tr>
+<tr><td>leslie3d, average over 5 windows (4K)</td><td class="n"><b>+0.58%</b></td><td class="n">0.00%</td><td class="n">+0.09%</td><td class="n">+1.56%</td></tr>
+<tr><td>mcf-1644B, average over 5 windows (4K)</td><td class="n">−0.02%</td><td class="n">+0.16%</td><td class="n">−0.06%</td><td class="n">+1.26%</td></tr>
+</table>
+<p>ODMR is the cheapest of our policies and the best on the 42-point average. It is the only practical policy that gains consistently on leslie3d, and it beats Mockingjay at 16K entries on sphinx3 and soplex. It does not help on mcf-1644B. A variant that also uses the shadow predictor for insertion (<code>odmr_util</code>) reaches +1.73% on leslie3d at 16K but is slightly worse elsewhere.</p>
+
+<div class="callout good"><div class="label">Takeaway</div><p>Using the observable outcome of each entry's own prefetches works at least as well as per-PC prediction, at a fraction of the cost. It is the most promising direction this project found.</p></div>
+</section>
+
+<!-- ============ 12 MULTI-CORE ============ -->
+<section class="chapter">
+<h2><span class="num">12</span>Multi-core: four cores sharing the LLC and the metadata table</h2>
+<p class="lede">Every chapter so far used one core. Real last-level caches are shared, and so is metadata stored in them: Triangel keeps its table in LLC ways. We made the prefetcher multi-core safe and ran six four-program mixes. Sharing widens the gap between utility-aware and hit-based replacement. The utility-aware policies gain about +1.1% weighted speedup over SRRIP, more than twice Mockingjay's +0.47%.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="v">+0.08%</div><div class="k"><b>SRRIP</b> over no prefetching, 4 cores (geomean of 6 mixes): still no better than none</div></div>
+  <div class="tile"><div class="v">+0.47%</div><div class="k"><b>Mockingjay</b> over SRRIP, weighted speedup</div></div>
+  <div class="tile"><div class="v" style="color:var(--good)">+1.02 to +1.09%</div><div class="k"><b>utility predictor, ODMR, reuse × utility</b> over SRRIP</div></div>
+  <div class="tile"><div class="v">107 of 71,232</div><div class="k">SRRIP prefetches that were useful in mix1: one program's useless entries fill the shared table</div></div>
+</div>
+
+<h3>12.1 Why sharing should matter</h3>
+<p>With one core, every entry in the metadata table belongs to the same program. With four cores, the entries of all four programs compete for the same table. Some programs, such as mcf, create many entries that are hit often but whose prefetches find the line already cached. A hit-based policy protects exactly those entries, so one program can push out the useful metadata of the others. A utility-based policy should notice that those entries never pay off and give their space to programs whose prefetches are used. The multi-core experiment tests whether this happens.</p>
+
+<h3>12.2 What we changed</h3>
+<p>The prefetch pipeline itself already handled several cores: the LLC is one shared object, ChampSim tells the prefetcher which core made each request, and physical addresses never collide between cores. What did not work was everything keyed by the program counter (PC), because PCs are virtual addresses and two programs can use the same ones. The patch, applied identically to <code>triangel_cfg</code>, <code>triangel_odmr</code> and <code>triangel_hk</code>, makes five changes. <b>No policy's decisions were changed</b>, and on core 0 every change is a no-op (Section 4.5).</p>
+<table>
+<tr><th style="width:27%">Change</th><th>Why</th></tr>
+<tr><td>Core-tagged PC</td><td>The PC is XOR-ed with <i>core ID × a constant</i> before the training table, the utility signatures, Mockingjay's predictor and Hawkeye's predictor see it. Two cores' PCs never share a counter, and training only pairs misses of the same core.</td></tr>
+<tr><td>Per-core measurement window</td><td>Statistics count only while the requesting core is in its measured region, matching how ChampSim counts its own per-core statistics. Cores that finish early keep running until the slowest one ends.</td></tr>
+<tr><td>Per-core statistics</td><td>Lookups, hits, issued, useful, redundant and wasted prefetches are kept per core, as well as in total.</td></tr>
+<tr><td>Statistics printed once</td><td>ChampSim calls the prefetcher's final-statistics function twice when there is more than one core.</td></tr>
+<tr><td>Oracle and Prophet-style refused</td><td>Their recorded futures and profiles come from one trace, keyed by physical address. With four cores, page allocation depends on timing, so those files would no longer line up. Multi-core therefore has no oracle bound.</td></tr>
+</table>
+
+<h3>12.3 Set-up</h3>
+<table>
+<tr><th style="width:27%">Component</th><th>Configuration</th></tr>
+<tr><td>Cores</td><td>4 out-of-order cores (ChampSim defaults), no L1 or L2 prefetchers</td></tr>
+<tr><td>LLC</td><td>Shared 8 MB, 8,192 sets × 16 ways (ChampSim's 4-core default, 2 MB per core), LRU</td></tr>
+<tr><td>Metadata table</td><td>Shared 16,384 entries (1,024 sets × 16 ways), i.e. the single-core budget of 4,096 entries per core</td></tr>
+<tr><td>Policies</td><td>No prefetching, SRRIP, Mockingjay, utility predictor (16-way shadow, BRRIP insertion), ODMR, reuse × utility: the same settings as the single-core results</td></tr>
+<tr><td>Window</td><td>10 M warm-up + 50 M measured instructions per core, from the start of each trace. Shorter than single-core because a four-core run lasts until its slowest core finishes; with mcf-1644B in the mix a run took up to 1.6 hours (seven runs in parallel).</td></tr>
+<tr><td>Metric</td><td><b>Weighted speedup</b> = Σ<sub>i</sub> IPC<sub>shared,i</sub> / IPC<sub>alone,i</sub>, where IPC<sub>alone</sub> is each trace's IPC running alone on one core with no prefetching over the same window. A policy's gain is its weighted speedup divided by that of SRRIP (or no prefetching) on the same mix.</td></tr>
+</table>
+<table>
+<tr><th style="width:9%">Mix</th><th style="width:45%">Traces (cores 0–3)</th><th>Why chosen</th></tr>
+<tr><td>mix1</td><td>sphinx3, soplex, mcf-1644B, omnetpp</td><td>Two responsive traces sharing with two traces that flood the table</td></tr>
+<tr><td>mix2</td><td>sphinx3, lbm, gcc, libquantum</td><td>One responsive trace with three that have no reusable metadata</td></tr>
+<tr><td>mix3</td><td>soplex, mcf-665B, xalancbmk, leslie3d</td><td>Weakly responsive traces</td></tr>
+<tr><td>mix4</td><td>sphinx3 × 4</td><td>Four copies of the most responsive trace competing for one table</td></tr>
+<tr><td>mix5</td><td>soplex, sphinx3, mcf-665B, lbm</td><td>Two responsive traces with two that are not</td></tr>
+<tr><td>mix6</td><td>mcf-1644B, omnetpp, xalancbmk, gcc</td><td>Control: no trace that responds at this table size</td></tr>
+</table>
+
+<h3>12.4 Results</h3>
+<figure>
+<img src="fig/multicore.svg" alt="Grouped bar chart of four-core weighted-speedup gain over SRRIP per mix for Mockingjay, the utility predictor, ODMR and reuse × utility, with geomeans">
+<figcaption><b>Figure 12.1.</b> Four-core weighted-speedup gain over SRRIP for each mix, with the geomean over all six. In brackets: the traces in each mix that respond to temporal prefetching. The utility-aware policies pull ahead of Mockingjay wherever such a trace is present; in the control mix (mix6) nothing gains.</figcaption>
+</figure>
+<div class="keep">
+<table>
+<tr><th>Mix</th><th class="n">No prefetch (WS)</th><th class="n">SRRIP</th><th class="n">Mockingjay</th><th class="n">Utility pred.</th><th class="n">ODMR</th><th class="n">Reuse × utility</th></tr>
+<tr><td>mix1 sphinx3 / soplex / mcf-1644B / omnetpp</td><td class="n">2.309</td><td class="n">+0.07%</td><td class="n">+0.50%</td><td class="n">+0.44%</td><td class="n"><b>+1.24%</b></td><td class="n">+0.46%</td></tr>
+<tr><td>mix2 sphinx3 / lbm / gcc / libquantum</td><td class="n">2.607</td><td class="n">+0.04%</td><td class="n">+0.45%</td><td class="n">+1.07%</td><td class="n"><b>+1.52%</b></td><td class="n">+1.06%</td></tr>
+<tr><td>mix3 soplex / mcf-665B / xalancbmk / leslie3d</td><td class="n">3.596</td><td class="n">+0.03%</td><td class="n">+0.10%</td><td class="n">+0.34%</td><td class="n"><b>+0.78%</b></td><td class="n">+0.22%</td></tr>
+<tr><td>mix4 sphinx3 × 4</td><td class="n">2.880</td><td class="n">+0.21%</td><td class="n">+1.69%</td><td class="n"><b>+3.67%</b></td><td class="n">+2.01%</td><td class="n">+3.50%</td></tr>
+<tr><td>mix5 soplex / sphinx3 / mcf-665B / lbm</td><td class="n">2.172</td><td class="n">+0.06%</td><td class="n">+0.37%</td><td class="n"><b>+1.46%</b></td><td class="n">+1.28%</td><td class="n">+1.30%</td></tr>
+<tr><td>mix6 mcf-1644B / omnetpp / xalancbmk / gcc</td><td class="n">3.554</td><td class="n">+0.07%</td><td class="n"><b>+0.20%</b></td><td class="n">+0.07%</td><td class="n">+0.04%</td><td class="n">+0.08%</td></tr>
+<tr class="hl"><td>Geomean over no prefetching</td><td class="n">–</td><td class="n">+0.08%</td><td class="n">+0.55%</td><td class="n">+1.17%</td><td class="n">+1.14%</td><td class="n">+1.10%</td></tr>
+<tr class="hl"><td>Geomean over SRRIP</td><td class="n">–</td><td class="n">0</td><td class="n">+0.47%</td><td class="n">+1.09%</td><td class="n">+1.06%</td><td class="n">+1.02%</td></tr>
+</table>
+<p class="tcap">Table 12.1. Weighted-speedup gain over no prefetching per mix (first column: the no-prefetch weighted speedup itself; the maximum is 4.0). Best policy per mix in bold.</p>
+</div>
+
+<h3>12.5 Why the gap widens: one program crowds out the others</h3>
+<p>The per-core prefetcher statistics show the mechanism directly. In mix1 under SRRIP, the table produced 71,232 prefetches and only <b>107</b> were useful. mcf (core 2) alone caused 46,718 of them, and 99.7% found their line already in the LLC. Meanwhile sphinx3 (core 0), the most responsive trace in the project, got only 686 metadata hits, because its entries were evicted before they could be reused. Under the utility predictor the same mix yields <b>33,870</b> useful prefetches (sphinx3 18,961, soplex 8,650, omnetpp 6,258, mcf 1): the predictor refused about 1.1 million of mcf's insertions.</p>
+<table>
+<tr><th>Mix</th><th class="n">SRRIP</th><th class="n">Mockingjay</th><th class="n">Utility pred.</th><th class="n">ODMR</th><th class="n">Reuse × utility</th></tr>
+<tr><td>mix1</td><td class="n">107 / 71,232</td><td class="n">37,306 / 140,095</td><td class="n">33,870 / 67,835</td><td class="n">104,030 / 138,174</td><td class="n">34,301 / 71,733</td></tr>
+<tr><td>mix2</td><td class="n">1 / 6,544</td><td class="n">23,493 / 44,666</td><td class="n">60,345 / 88,259</td><td class="n">91,511 / 110,423</td><td class="n">60,102 / 87,187</td></tr>
+<tr><td>mix3</td><td class="n">37 / 127,175</td><td class="n">10,465 / 98,547</td><td class="n">21,036 / 115,115</td><td class="n">37,133 / 66,732</td><td class="n">18,190 / 117,784</td></tr>
+<tr><td>mix4</td><td class="n">0 / 1,134</td><td class="n">92,728 / 118,672</td><td class="n">124,382 / 160,595</td><td class="n">114,804 / 133,733</td><td class="n">126,793 / 162,199</td></tr>
+<tr><td>mix5</td><td class="n">21 / 38,113</td><td class="n">31,950 / 107,908</td><td class="n">64,767 / 170,234</td><td class="n">85,453 / 121,296</td><td class="n">60,507 / 163,947</td></tr>
+<tr><td>mix6</td><td class="n">589 / 267,881</td><td class="n">9,130 / 576,184</td><td class="n">4,576 / 34,248</td><td class="n">2,790 / 20,153</td><td class="n">4,824 / 62,733</td></tr>
+</table>
+<p class="tcap">Table 12.2. Useful / issued LLC prefetches per mix (all four cores, measured region). SRRIP's useful count is near zero in every mix; even four copies of sphinx3 (mix4) churn the table so fast that none of its 1,134 prefetches is useful.</p>
+<p>Mockingjay recovers part of this, because entries that are not reused soon are evicted first, but it still rewards reuse rather than usefulness. ODMR, which promotes an entry only when its prefetch is consumed and demotes it when the prefetch is redundant, gets the most useful prefetches in four of six mixes.</p>
+
+<h3>12.6 Who gains and who pays</h3>
+<p>The gains are concentrated on the responsive programs, and the others pay a small price. Taking mix2 as an example (IPC change against SRRIP on the same core):</p>
+<table>
+<tr><th>Core: trace</th><th class="n">Mockingjay</th><th class="n">Utility pred.</th><th class="n">ODMR</th><th class="n">Reuse × utility</th></tr>
+<tr><td>0: sphinx3</td><td class="n">+2.02%</td><td class="n">+7.59%</td><td class="n"><b>+10.39%</b></td><td class="n">+7.56%</td></tr>
+<tr><td>1: lbm</td><td class="n">−0.03%</td><td class="n">−0.45%</td><td class="n">−0.52%</td><td class="n">−0.63%</td></tr>
+<tr><td>2: gcc</td><td class="n">+0.12%</td><td class="n">−0.09%</td><td class="n">−0.08%</td><td class="n">+0.05%</td></tr>
+<tr><td>3: libquantum</td><td class="n">+0.25%</td><td class="n">−0.58%</td><td class="n">−0.62%</td><td class="n">−0.59%</td></tr>
+</table>
+<p class="tcap">Table 12.3. Per-core IPC change against SRRIP in mix2.</p>
+<p>Across all 24 cores (6 mixes × 4), a core loses more than 0.3% IPC in 2 cases under Mockingjay, 5 under the utility predictor and reuse × utility, and 8 under ODMR. The largest loss is −0.91% (mcf under ODMR in mix1). The losing programs issue no useful prefetches of their own. The likely cause is that the other cores' extra prefetches take shared LLC capacity and DRAM bandwidth, though we did not measure this directly. ODMR has the largest gains and also the largest side-effects.</p>
+
+<h3>12.7 Single-core versus four-core</h3>
+<table>
+<tr><th>Gain over SRRIP</th><th class="n">Mockingjay</th><th class="n">Utility pred.</th><th class="n">ODMR</th><th class="n">Reuse × utility</th></tr>
+<tr><td>Single core, 42 trace-windows (4,096 entries)</td><td class="n">+0.36%</td><td class="n">+0.40%</td><td class="n">+0.45%</td><td class="n">+0.43%</td></tr>
+<tr class="hl"><td>Four cores, 6 mixes, weighted speedup (4,096 entries per core)</td><td class="n">+0.47%</td><td class="n">+1.09%</td><td class="n">+1.06%</td><td class="n">+1.02%</td></tr>
+</table>
+<p class="tcap">Table 12.4. Different window lengths and averaging, so compare the pattern, not the exact values.</p>
+<p>On one core, the practical utility-aware policies beat Mockingjay by 0.04–0.09 points. On four cores the lead is 0.55–0.62 points. The three utility-aware policies are within 0.07 points of each other, which is inside run-to-run noise, so this experiment does not rank them.</p>
+
+<div class="callout warn"><div class="label">Caveats</div>
+<p>Six hand-picked mixes, four of which contain sphinx3, so the average leans on the most responsive trace. One 50 M-instruction window per core. No oracle bound and no Hawkeye or Prophet-style runs in multi-core. Only four cores and one table budget (4,096 entries per core).</p></div>
+
+<div class="callout good"><div class="label">Takeaway</div><p>Sharing turns the utility question from a small effect into a clear one. When several programs share the metadata table, a hit-based policy lets the program with the most useless entries take the table over. Utility-aware replacement stops that and more than doubles Mockingjay's gain, at a small cost to the programs that cannot benefit.</p></div>
+</section>
+
+<!-- ============ 13 ALL RESULTS ============ -->
+<section class="chapter">
+<h2><span class="num">13</span>All results side by side</h2>
+<p class="lede">The figures below put every policy on the same scale: IPC gain over SRRIP with the same 4,096-entry table (single core). Table 13.1 adds the four-core result from Chapter 12.</p>
+<figure>
+<img src="fig/headline.svg" alt="Horizontal bar chart of 42-point geometric-mean IPC gain over SRRIP for each policy">
+<figcaption><b>Figure 13.1.</b> Geometric-mean IPC gain over SRRIP across all 42 trace-windows. The oracle's bar is the headroom; every practical policy reaches roughly a quarter to a third of it.</figcaption>
+</figure>
+<figure>
+<img src="fig/pertrace.svg" alt="Grouped bar chart of average IPC gain over SRRIP per trace for Mockingjay, the utility predictor, ODMR and the oracle">
+<figcaption><b>Figure 13.2.</b> Per-trace average gain over SRRIP across windows. Oracle values are labelled. The practical policies do well on sphinx3 and soplex; the oracle's headroom on leslie3d, omnetpp and both mcf traces is largely untouched.</figcaption>
+</figure>
+<table>
+<tr><th>Policy</th><th>Needs</th><th class="n">42 points</th><th class="n">6 responsive traces, window 0</th><th class="n">4 cores, 6 mixes (WS)</th></tr>
+<tr><td>SRRIP (Triangel)</td><td>2 bits/entry</td><td class="n">0 (baseline)</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Mockingjay</td><td>PC predictor + sampler</td><td class="n">+0.36%</td><td class="n">+0.49%</td><td class="n">+0.47%</td></tr>
+<tr><td>Hawkeye (Triage)</td><td>PC predictor + OPTgen sampler</td><td class="n">not run</td><td class="n">+0.65%</td><td class="n">not run</td></tr>
+<tr><td>Prophet-style</td><td>Offline profile + hints</td><td class="n">not run</td><td class="n">5 traces only; strong on mcf/leslie3d</td><td class="n">single-core only</td></tr>
+<tr><td>Utility predictor (final)</td><td>PC counters + 12.5% shadow</td><td class="n">+0.40%</td><td class="n">+0.68%</td><td class="n"><b>+1.09%</b></td></tr>
+<tr><td>Reuse × utility</td><td>Mockingjay + predictor</td><td class="n">+0.43%</td><td class="n"><b>+0.79%</b></td><td class="n">+1.02%</td></tr>
+<tr><td>ODMR</td><td>2 extra bits/entry</td><td class="n"><b>+0.45%</b></td><td class="n">+0.66%</td><td class="n">+1.06%</td></tr>
+<tr class="hl"><td>Utility oracle</td><td>Future knowledge</td><td class="n">+1.35%</td><td class="n">+1.88%</td><td class="n">single-core only</td></tr>
+</table>
+<p class="tcap">Table 13.1. Summary. “6 responsive traces” = sphinx3, soplex, leslie3d, omnetpp, mcf-1644B, mcf-665B (window 0), the set on which Hawkeye was run. The last column is the geomean weighted-speedup gain over SRRIP on four cores (Chapter 12).</p>
+</section>
+
+<!-- ============ 14 BIG PICTURE ============ -->
+<section class="chapter">
+<h2><span class="num">14</span>The bigger picture: what we learned</h2>
+<p class="lede">Stepping back from individual numbers, the project tells a consistent story about temporal-prefetcher metadata. It also explains why Triangel's authors found little benefit in smarter replacement.</p>
+
+<h3>14.1 Six lessons</h3>
+<ol>
+<li><b>Hits are cheap, useful prefetches are rare.</b> Most metadata hits re-fetch lines that are already cached. Any policy that rewards hits spends its capacity protecting entries that do nothing. This is the core mismatch the project set out to show, and the data supports it strongly.</li>
+<li><b>The right objective is worth roughly 2× in storage.</b> A utility-optimal policy reaches Mockingjay's performance with about half the table, and up to 3.6× less than SRRIP in the region where SRRIP starts working. For a structure whose size is its main cost, that is a meaningful number.</li>
+<li><b>The objective is easy to state but hard to observe.</b> Utility is only known after a prefetch is issued, filled and then demanded. That is late, rare, and only visible for entries you kept. Cheap predictors end up learning reuse instead. This is the central reason practical policies capture only about 30% of the headroom, and very likely why Triangel saw little from Hawkeye.</li>
+<li><b>Size dominates policy.</b> The difference between a 16 KB and a 1 MB table is tens of percent; the difference between policies at 16 KB is about 1%. Replacement policy is a second-order lever that matters most in a <b>transition band</b> just below a workload's metadata working set. That is also exactly where a storage-reduction claim is meaningful.</li>
+<li><b>Admission, eviction and outcome feedback are different tools.</b> Mockingjay's gain comes from eviction, not bypass. Triangel's filters and Prophet's hints work through admission, and do well on traces where eviction policies fail (mcf, leslie3d). ODMR's outcome feedback is the cheapest way we found to aim eviction at utility. A future design probably needs all three.</li>
+<li><b>Sharing raises the stakes.</b> When four programs share the table, a hit-based policy lets the program with the most useless entries take it over. In one mix, SRRIP issued 71,232 prefetches and only 107 were useful. Utility-aware policies stop this and gain about +1.1% weighted speedup over SRRIP, against +0.47% for Mockingjay; on one core the gap between them was under 0.1 points. Since real LLC-resident metadata is shared, the multi-core result is probably the more realistic one.</li>
+</ol>
+
+<h3>14.2 Where this sits relative to prior work</h3>
+<table>
+<tr><th style="width:22%">Work</th><th>Relation to this project</th></tr>
+<tr><td>Triage (MICRO 2019)</td><td>Applied Hawkeye to on-chip metadata. Our port gives +0.65% at 4K entries, consistent with “smarter replacement helps a little”.</td></tr>
+<tr><td>Triangel (ISCA 2024)</td><td>Replaced Hawkeye with SRRIP plus training filters. We reproduce the finding that filters capture most of the replacement gain at small sizes.</td></tr>
+<tr><td>Prophet (ISCA 2025)</td><td>States the utility objective and implements it with offline profiles. Our Prophet-style model wins on different traces from ours and is fragile to its threshold and window.</td></tr>
+<tr><td>Hawkeye, SHiP, Mockingjay</td><td>Our predictor uses the same machinery (per-PC counters trained from sampled sets). The difference is the label it learns: “pair recurs”, not “line is reused”.</td></tr>
+</table>
+<div class="callout warn"><div class="label">On novelty: an honest statement</div>
+<p>Evicting metadata by prefetch usefulness is not new as an idea: Prophet motivates and implements it with profiling. Our predictor's mechanics are borrowed from Hawkeye and Mockingjay, and per-entry usefulness counters are old in prefetcher design. What we believe is new is the combination: (i) the measurement that hit count and utility are nearly uncorrelated for metadata; (ii) a utility-objective oracle with a reuse-objective control that separates foresight from objective; (iii) a hardware-only, profile-free evaluation of utility-driven metadata eviction across sizes, designs and suites; and (iv) ODMR's use of redundant prefetches as negative evidence. We have not done a full literature search, and these claims should be checked against recent MICRO/ISCA/HPCA work before publication.</p></div>
+
+<h3>14.3 What a designer should take away</h3>
+<ul>
+<li>If you can afford a metadata table near the workload's working set, the policy barely matters; buy capacity.</li>
+<li>If you cannot, do not reward hits. Reward entries whose prefetches are consumed, and penalise those whose prefetches are redundant. ODMR does this for 2 bits per entry.</li>
+<li>Combine eviction with admission: filters or profile hints catch the traces (mcf, leslie3d) that eviction policies miss.</li>
+<li>On a shared LLC, utility-awareness also protects co-running programs' metadata from a program whose entries are hit often but never help. Watch fairness: the programs that cannot benefit lose up to about 0.9% IPC.</li>
+<li>Expect modest IPC gains but meaningful storage savings: the case for utility-aware replacement is a <b>storage</b> case.</li>
+</ul>
+</section>
+
+<!-- ============ 15 LIMITATIONS ============ -->
+<section class="chapter">
+<h2><span class="num">15</span>Limitations, threats to validity and future work</h2>
+<h3>15.1 Limitations</h3>
+<ul>
+<li><b>Simplified prefetchers.</b> Ours is “Triangel-style”: no LLC way-partitioning, no set-dueling for size, no metadata reuse buffer, no lookahead control. The “Triage-style” degree-4 variant is not Triage; there is no public ChampSim Triage.</li>
+<li><b>Small default table.</b> 4,096 entries makes absolute gains small. Larger sizes were run on only three traces and one window each.</li>
+<li><b>Short simulations.</b> 100 M instructions per single-core run, and only 50 M per core in the four-core runs.</li>
+<li><b>Limited multi-core study.</b> Four cores, six hand-picked mixes (four contain sphinx3), one window, one table budget. No oracle, Hawkeye or Prophet-style runs in multi-core: the oracle's recorded future does not survive timing-dependent page allocation. The cause of the co-runners' small losses (LLC capacity or DRAM bandwidth) was not measured.</li>
+<li><b>Few responsive traces.</b> Conclusions rest mainly on sphinx3, soplex, leslie3d, omnetpp and the two mcf traces. gcc, lbm and libquantum have essentially no metadata to exploit.</li>
+<li><b>GAP coverage.</b> Three traces, input graph unknown, one window, and no Mockingjay runs.</li>
+<li><b>Unfinished runs.</b> Mockingjay and the oracle on the filtered and global designs, and Hawkeye at degree 4, did not finish. Hawkeye, Prophet-style and the filters have window-0 results only.</li>
+<li><b>Storage accounting</b> assumes 4 bytes per entry and counts the shadow as entries; real bit widths would shift the ratios somewhat.</li>
+</ul>
+<h3>15.2 Threats to validity</h3>
+<ul>
+<li><b>The oracle is approximate.</b> Its future comes from a no-prefetch recording with an unbounded table. Prefetching changes the very stream it was computed from (circularity). The offline replay agrees well on most traces but not on mcf at late windows or on libquantum. The in-simulator oracle is an idealisation, not a strict upper bound.</li>
+<li><b>Credit attribution.</b> A useful prefetch credits only the entry that issued it. If that entry was evicted before the demand, the credit is lost (“orphaned hits”: 11.6% of the oracle's useful prefetches, under 0.3% for the practical policies). This affects learning, not IPC.</li>
+<li><b>Prophet modelling.</b> The threshold (1%) is assumed, and profiles come from the same window, which flatters it.</li>
+<li><b>Unexplained cases.</b> Why leslie3d and omnetpp resist every practical policy is not known.</li>
+<li><b>Multi-core noise.</b> The three utility-aware policies differ by under 0.1 points on four cores, within run-to-run variation; the experiment separates them from Mockingjay and SRRIP but does not rank them.</li>
+</ul>
+<h3>15.3 Future work</h3>
+<ol>
+<li>Combine ODMR (outcome-driven eviction) with Triangel-style filters or Prophet-style hints (admission), and evaluate at 16K–64K entries where policy matters most.</li>
+<li>Run the full 42-point set at larger table sizes and on more GAP and server-class traces.</li>
+<li>Integrate with a real Triangel or Triage model, including LLC way-partitioning. Extend the multi-core study to more mixes, longer windows, eight cores, smaller per-core budgets and a per-core oracle keyed by virtual address; add a fairness-aware variant that limits how much one core can lose.</li>
+<li>Explain leslie3d and omnetpp, where the oracle gains 1.3–1.6% and nothing practical does.</li>
+<li>A full literature search on prefetch-outcome-driven metadata management, and a check against Streamline (HPCA 2026), which we did not read.</li>
+</ol>
+</section>
+
+<!-- ============ 16 CONCLUSION ============ -->
+<section class="chapter">
+<h2><span class="num">16</span>Conclusion</h2>
+<p>We asked whether temporal prefetchers should keep the metadata that is <i>useful</i> rather than the metadata that is <i>used</i>. We built a ChampSim testbed that can attribute every useful prefetch to the metadata entry that caused it.</p>
+<p>The answer has four parts. <b>First</b>, the mismatch is real and large: almost every metadata hit under SRRIP is on an entry that never helps. <b>Second</b>, the opportunity is real: a utility-optimal oracle gains about four times as much as Mockingjay and needs about half the table for the same performance, across every prefetcher design and benchmark suite we tried. A control experiment shows that part of this comes from the utility objective itself, not only from foresight. <b>Third</b>, capturing the opportunity in hardware is hard. Our profile-free predictor, the reuse × utility hybrid and the outcome-driven ODMR policy all match or beat Mockingjay, by +0.40% to +0.45% against +0.36% over 42 points. None comes close to the oracle, because the signal they need is rare, late and mostly invisible for entries not kept. <b>Fourth</b>, sharing makes the case stronger. On four cores sharing one metadata table, hit-based replacement lets a program with useless metadata take the table over. The utility-aware policies then gain about +1.1% weighted speedup over SRRIP, more than twice Mockingjay's +0.47%.</p>
+<p>The bigger lesson is that metadata replacement is a second-order lever whose value peaks just below a workload's working set. There, utility-awareness is worth the most, and it should be judged as a way to save storage, not as a source of large speedups. ODMR, which learns from each entry's own prefetch outcomes for two bits per entry, is the most promising practical direction we found.</p>
+<div class="callout"><div class="label">In one line</div><p>Keep what is useful, not what is used. The oracle shows this is worth about half the metadata storage, and cheap hardware can get part of the way there.</p></div>
+</section>
+
+<!-- ============ A GLOSSARY ============ -->
+<section class="chapter">
+<h2><span class="num">A</span>Glossary</h2>
+<dl class="glossary">
+<dt>Admission / bypass</dt><dd>Deciding whether a new entry is stored at all. Bypass means “don't store it”.</dd>
+<dt>BRRIP insertion</dt><dd>Insert new entries as “distant” (first to be evicted) except occasionally (1 in 32), so one-off entries do not push out useful ones.</dd>
+<dt>Degree</dt><dd>How many prefetches follow from one lookup. Degree 4 means: prefetch B, look up B, prefetch its target, and so on, up to four.</dd>
+<dt>Geomean</dt><dd>Geometric mean of speedups; the standard way to average performance ratios.</dd>
+<dt>IPC</dt><dd>Instructions per cycle; higher is faster.</dd>
+<dt>LLC</dt><dd>Last-level cache, the largest on-chip cache, shared before main memory.</dd>
+<dt>Mix</dt><dd>A set of four traces run together, one per core, on the four-core system (Chapter 12).</dd>
+<dt>Metadata entry</dt><dd>A learned pair “trigger A → target B” stored by a temporal prefetcher.</dd>
+<dt>Metadata hit</dt><dd>An LLC access whose address matches a stored trigger, which causes a prefetch of the target.</dd>
+<dt>Oracle</dt><dd>A policy that uses knowledge of the future; not buildable, used as an upper bound.</dd>
+<dt>Orphaned hit</dt><dd>A useful prefetch whose issuing entry has already been evicted, so it cannot be credited.</dd>
+<dt>PC / signature</dt><dd>Program counter, the address of the instruction. A hash of it groups entries created by the same code.</dd>
+<dt>Redundant prefetch</dt><dd>A prefetch for a line that is already in the cache; it cannot help.</dd>
+<dt>Shadow (sampled)</dt><dd>A small model copy of a few table sets that records more history than the real table, used only to generate training labels.</dd>
+<dt>Spearman ρ</dt><dd>Rank correlation between −1 and 1; 0 means no monotonic relationship.</dd>
+<dt>Trace-window</dt><dd>One 100-million-instruction measurement from one trace at one starting point.</dd>
+<dt>Useful prefetch</dt><dd>A prefetched line that was not already cached and is demanded before it is evicted.</dd>
+<dt>Utility (of an entry)</dt><dd>The number of useful prefetches the entry produces.</dd>
+<dt>Weighted speedup</dt><dd>For a multi-core mix, the sum over cores of each program's IPC when sharing divided by its IPC when running alone. It rewards speeding up any program in proportion to its own baseline, so a fast program cannot dominate the average.</dd>
+<dt>Working set (of metadata)</dt><dd>The number of entries needed to hold all the pairs a workload reuses.</dd>
+</dl>
+</section>
+
+<!-- ============ B REPRO ============ -->
+<section class="chapter">
+<h2><span class="num">B</span>Reproducing the results</h2>
+<p>All code and outputs are in the <code>Champsim/</code> directory of the project. Binaries are built with <code>./build_champsim.sh bimodal no no no &lt;prefetcher&gt; lru 1</code> and run with <code>-warmup_instructions 20000000 -simulation_instructions 100000000 -skip_instructions &lt;K&gt;</code>. Four-core binaries are built with <code>./build_champsim.sh bimodal no no no &lt;prefetcher&gt; lru 4</code> (after the build-script fix in Section 4.4) and run by <code>results_mc/run_mix.sh &lt;mix&gt; &lt;policy&gt;</code>; <code>results_mc/summarize.py</code> recomputes every Chapter 12 number. The multi-core patch is <code>scripts/patch_multicore.py</code>; pre-patch sources are kept as <code>*.llc_pref.pre_mc</code> and pre-patch binaries in <code>bin_pre_multicore/</code>.</p>
+<table>
+<tr><th style="width:26%">Prefetcher source</th><th>What it adds</th></tr>
+<tr><td><code>triangel.llc_pref</code></td><td>Original Stage 1 prefetcher (SRRIP or Mockingjay, per-entry CSV of hits and utility)</td></tr>
+<tr><td><code>triangel_cfg.llc_pref</code></td><td>Main configurable prefetcher: all policies below, sizes, degree, shadow options</td></tr>
+<tr><td><code>triangel_hk.llc_pref</code></td><td>Hawkeye (Triage) and reuse × utility</td></tr>
+<tr><td><code>triangel_flt.llc_pref</code></td><td>Triangel ReuseConf/PatternConf training filters</td></tr>
+<tr><td><code>markov_glb.llc_pref</code></td><td>Global-history, two-successor Markov prefetcher</td></tr>
+<tr><td><code>triangel_odmr.llc_pref</code></td><td>ODMR and ODMR + utility insertion</td></tr>
+<tr><td><code>record.llc_pref</code>, <code>results_oracle/oracle.cc</code></td><td>Stream recorder and offline oracle replay / future generator</td></tr>
+</table>
+<table>
+<tr><th style="width:30%">Environment variable</th><th>Meaning</th></tr>
+<tr><td><code>TRIANGEL_POLICY</code></td><td><code>srrip</code>, <code>mj</code>, <code>mj_nobypass</code>, <code>oracle</code>, <code>oracle_reuse</code>, <code>util</code>, <code>util_sampled</code>, <code>util_dual</code>, <code>util_oracle</code>, <code>prof</code>, <code>hawkeye</code>, <code>mj_util</code>, <code>odmr</code>, <code>odmr_util</code></td></tr>
+<tr><td><code>TRIANGEL_SETS</code></td><td>Table sets (× 16 ways); 256 = 4,096 entries</td></tr>
+<tr><td><code>TRIANGEL_SHADOW_WAYS</code>, <code>TRIANGEL_INSERT=brrip</code></td><td>Predictor shadow size; BRRIP-style insertion. Final predictor = 16 ways + brrip</td></tr>
+<tr><td><code>TRIANGEL_DEGREE</code></td><td>Chained prefetch degree (Triage-style = 4)</td></tr>
+<tr><td><code>TRIANGEL_FILTER=1</code></td><td>Enable Triangel training filters (<code>triangel_flt</code>)</td></tr>
+<tr><td><code>TRIANGEL_TRAIN=global</code>, <code>TRIANGEL_TARGETS=2</code></td><td>Global Markov training, two successors (<code>markov_glb</code>)</td></tr>
+<tr><td><code>ORACLE_FUTURE</code>, <code>ORACLE_REUSE</code></td><td>Recorded future for the utility and reuse oracles</td></tr>
+</table>
+<table>
+<tr><th style="width:30%">Results directory</th><th>Contents</th></tr>
+<tr><td><code>results_xpage/</code></td><td>Stage 1 per-entry data (cross-page); analysed by <code>results_mj_vs_srrip/correlation.py</code></td></tr>
+<tr><td><code>results_win/</code></td><td>42-point runs: no prefetch, SRRIP, Mockingjay, oracle, predictor (16/64-way)</td></tr>
+<tr><td><code>results_mj/</code>, <code>results_inst/</code></td><td>Mockingjay ± bypass, oracle by table size</td></tr>
+<tr><td><code>results_oracle/</code></td><td>Oracle pipeline, validation, offline sweeps (<code>NOTES.md</code>)</td></tr>
+<tr><td><code>results_pred/</code></td><td>Predictor variants, diagnosis, size sweep, degree 4, final all-window runs (<code>p5/</code>)</td></tr>
+<tr><td><code>results_prof/</code></td><td>Prophet-style policy, 16K–64K sweeps, 262,144-entry runs, reuse-oracle control</td></tr>
+<tr><td><code>results_impl/</code></td><td>Hawkeye, mj_util, filters, global Markov, GAP, ODMR (each with <code>NOTES.md</code> and regression evidence)</td></tr>
+<tr><td><code>results_mc/</code></td><td>Four-core runs: 6 mixes × 6 policies, single-core IPC-alone runs, single-core regression check (<code>regress/</code>), <code>NOTES.md</code></td></tr>
+</table>
+</section>
+
+<!-- ============ C TABLES ============ -->
+<section class="chapter">
+<h2><span class="num">C</span>Detailed result tables</h2>
+<h3>C.1 Window 0, 4,096 entries: IPC gain over SRRIP by trace and policy</h3>
+<table>
+<tr><th>Trace</th><th class="n">SRRIP IPC</th><th class="n">MJ</th><th class="n">MJ no-byp.</th><th class="n">Pred.</th><th class="n">MJ×util</th><th class="n">ODMR</th><th class="n">Hawkeye</th><th class="n">Prophet-st.</th><th class="n">Oracle</th></tr>
+<tr><td>gcc</td><td class="n">1.1886</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">–</td><td class="n">–</td><td class="n">0.00</td></tr>
+<tr><td>leslie3d</td><td class="n">0.7053</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">+0.06</td><td class="n">0.00</td><td class="n">+0.61</td><td class="n">+0.38</td><td class="n">+0.51</td><td class="n">+1.52</td></tr>
+<tr><td>soplex</td><td class="n">0.3464</td><td class="n">+0.67</td><td class="n">+0.67</td><td class="n">+0.92</td><td class="n">+0.93</td><td class="n">+0.58</td><td class="n">+0.16</td><td class="n">+0.10</td><td class="n">+1.75</td></tr>
+<tr><td>libquantum</td><td class="n">0.4100</td><td class="n">+0.12</td><td class="n">+0.12</td><td class="n">0.00</td><td class="n">+0.09</td><td class="n">0.00</td><td class="n">–</td><td class="n">–</td><td class="n">+0.15</td></tr>
+<tr><td>sphinx3</td><td class="n">0.6754</td><td class="n">+2.22</td><td class="n">+2.21</td><td class="n">+3.06</td><td class="n">+3.10</td><td class="n">+2.79</td><td class="n">+1.37</td><td class="n">0.00</td><td class="n">+3.46</td></tr>
+<tr><td>mcf-1644B</td><td class="n">0.1474</td><td class="n">−0.10</td><td class="n">−0.10</td><td class="n">−0.18</td><td class="n">+0.46</td><td class="n">−0.11</td><td class="n">+1.69</td><td class="n">+1.82</td><td class="n">+2.16</td></tr>
+<tr><td>mcf-665B</td><td class="n">0.3718</td><td class="n">+0.03</td><td class="n">+0.03</td><td class="n">+0.18</td><td class="n">+0.19</td><td class="n">+0.06</td><td class="n">+0.18</td><td class="n">–</td><td class="n">+1.14</td></tr>
+<tr><td>lbm</td><td class="n">0.7294</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">0.00</td><td class="n">–</td><td class="n">–</td><td class="n">0.00</td></tr>
+<tr><td>omnetpp</td><td class="n">0.3359</td><td class="n">+0.12</td><td class="n">+0.11</td><td class="n">+0.09</td><td class="n">+0.09</td><td class="n">+0.08</td><td class="n">+0.13</td><td class="n">0.00</td><td class="n">+1.26</td></tr>
+<tr><td>xalancbmk</td><td class="n">0.5791</td><td class="n">+0.06</td><td class="n">+0.05</td><td class="n">+0.08</td><td class="n">+0.08</td><td class="n">+0.03</td><td class="n">–</td><td class="n">–</td><td class="n">+0.28</td></tr>
+</table>
+<p class="tcap">All values in %. “Pred.” = final utility predictor (16-way shadow, BRRIP insertion). “–” = not run.</p>
+
+<h3>C.2 Table-size sweep (window 0): IPC</h3>
+<table>
+<tr><th>Entries</th><th class="n">sphinx3 SRRIP</th><th class="n">MJ</th><th class="n">Pred.</th><th class="n">Oracle</th><th class="n">soplex SRRIP</th><th class="n">MJ</th><th class="n">Pred.</th><th class="n">Oracle</th></tr>
+<tr><td>256</td><td class="n">0.6754</td><td class="n">0.6763</td><td class="n">0.6761</td><td class="n">0.6773</td><td class="n">0.3464</td><td class="n">0.3465</td><td class="n">0.3465</td><td class="n">0.3470</td></tr>
+<tr><td>1,024</td><td class="n">0.6754</td><td class="n">0.6794</td><td class="n">0.6780</td><td class="n">0.6830</td><td class="n">0.3464</td><td class="n">0.3469</td><td class="n">0.3470</td><td class="n">0.3484</td></tr>
+<tr><td>2,048</td><td class="n">0.6754</td><td class="n">0.6841</td><td class="n">0.6830</td><td class="n">0.6888</td><td class="n">0.3464</td><td class="n">0.3482</td><td class="n">0.3481</td><td class="n">0.3501</td></tr>
+<tr class="hl"><td>4,096</td><td class="n">0.6754</td><td class="n">0.6904</td><td class="n">0.6961</td><td class="n">0.6988</td><td class="n">0.3464</td><td class="n">0.3487</td><td class="n">0.3496</td><td class="n">0.3525</td></tr>
+<tr><td>8,192</td><td class="n">0.6755</td><td class="n">0.7106</td><td class="n">0.7183</td><td class="n">0.7300</td><td class="n">0.3467</td><td class="n">0.3497</td><td class="n">0.3521</td><td class="n">0.3560</td></tr>
+<tr><td>16,384</td><td class="n">0.6773</td><td class="n">0.7614</td><td class="n">0.7467</td><td class="n">0.7914</td><td class="n">0.3483</td><td class="n">0.3555</td><td class="n">0.3564</td><td class="n">0.3638</td></tr>
+<tr><td>32,768</td><td class="n">0.7765</td><td class="n">0.8907</td><td class="n">0.8451</td><td class="n">0.9080</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><td>65,536</td><td class="n">1.0668</td><td class="n">1.0708</td><td class="n">1.0593</td><td class="n">1.0745</td><td class="n">0.3674</td><td class="n">0.3891</td><td class="n">0.3777</td><td class="n">0.4188</td></tr>
+</table>
+<p class="tcap">No-prefetch IPC: sphinx3 0.6754, soplex 0.3464. For mcf-1644B (256–8,192 entries), SRRIP is 0.1471–0.1492 and the oracle 0.1478–0.1518; Mockingjay reaches 0.1507 only at 8,192.</p>
+
+<h3>C.3 Large-table SRRIP reference (262,144 entries) vs no prefetching, window 0</h3>
+<table>
+<tr><th>Trace</th><th class="n">sphinx3</th><th class="n">soplex</th><th class="n">leslie3d</th><th class="n">omnetpp</th><th class="n">mcf-1644B</th><th class="n">xalancbmk</th><th class="n">mcf-665B</th><th class="n">gcc, lbm, libq.</th></tr>
+<tr><td>Gain</td><td class="n">+61.4%</td><td class="n">+34.0%</td><td class="n">+10.9%</td><td class="n">+6.2%</td><td class="n">+3.3%</td><td class="n">+0.4%</td><td class="n">+0.1%</td><td class="n">≈0</td></tr>
+</table>
+</section>
+
+<!-- ============ D REFS ============ -->
+<section class="chapter">
+<h2><span class="num">D</span>References</h2>
+<ol class="refs">
+<li>S. Ainsworth and L. Mukhanov. <i>Triangel: A high-performance, accurate, timely on-chip temporal prefetcher.</i> ISCA 2024. doi:10.1109/ISCA59077.2024.00090.</li>
+<li>H. Wu, K. Nathella, J. Pusdesris, D. Sunwoo, A. Jain and C. Lin. <i>Temporal prefetching without the off-chip metadata</i> (Triage). MICRO 2019.</li>
+<li>M. Li et al. <i>Profile-guided temporal prefetching</i> (Prophet). ISCA 2025. doi:10.1145/3695053.3731070, arXiv:2506.15985. (The first author is Mengming Li; our original problem statement listed “Ming Li”.)</li>
+<li>A. Jain and C. Lin. <i>Back to the future: Leveraging Belady's algorithm for improved cache replacement</i> (Hawkeye). ISCA 2016.</li>
+<li>I. Shah, A. Jain and C. Lin. <i>Effective mimicry of Belady's MIN policy</i> (Mockingjay). HPCA 2022.</li>
+<li>A. Jaleel, K. Theobald, S. Steely Jr. and J. Emer. <i>High performance cache replacement using re-reference interval prediction (RRIP).</i> ISCA 2010.</li>
+<li>L. A. Belady. <i>A study of replacement algorithms for a virtual-storage computer.</i> IBM Systems Journal, 1966.</li>
+<li>D. Joseph and D. Grunwald. <i>Prefetching using Markov predictors.</i> ISCA 1997.</li>
+<li>C.-J. Wu, A. Jaleel, W. Hasenplaugh, M. Martonosi, S. Steely Jr. and J. Emer. <i>SHiP: Signature-based hit predictor for high performance caching.</i> MICRO 2011.</li>
+<li>H. Wu, K. Nathella, D. Sunwoo, A. Jain and C. Lin. <i>Efficient metadata management for irregular data prefetching</i> (MISB). ISCA 2019.</li>
+<li>S. Beamer, K. Asanović and D. Patterson. <i>The GAP benchmark suite.</i> arXiv:1508.03619, 2015.</li>
+<li>ChampSim simulator and the DPC-3 trace set (3rd Data Prefetching Championship). GAP traces from the ML-Based Data Prefetching Competition (ML-DPC, 2021).</li>
+</ol>
+</section>
+
+</body>
+</html>
