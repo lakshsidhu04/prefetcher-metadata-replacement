@@ -1,0 +1,87 @@
+40a41,49
+> //
+> // oracle_glb (results_impl/glb, 2026-11-13) adds the two markov_glb options, both defaulting to the
+> // original behaviour (with neither given the emitted future is byte-identical to oracle's):
+> //   --train pc|global   global: one register holds the previous baseline miss (of any PC); each miss
+> //                       B != A trains A -> B (as TRIANGEL_TRAIN=global in prefetcher/markov_glb.llc_pref)
+> //   --targets 1|2       2: two successors per trigger in MRU order (B == s0: unchanged; B == s1: swap;
+> //                       otherwise s1 = s0, s0 = B). A lookup prefetches s0 and then s1 (if valid, not
+> //                       the trigger, not equal to s0, same-page check as before), each scored; the lookup
+> //                       counts as useful (for the emitted future and for Belady) if any of them is.
+68a78,89
+> bool g_train_global = false; // --train global
+> uint32_t g_targets = 1;      // --targets
+> 
+> // MRU update of a trigger's successors (t0, t1) with new successor b; with one target b replaces t0.
+> void markov_update(uint32_t& t0, uint32_t& t1, uint32_t b)
+> {
+>     if (g_targets < 2) { t0 = b; return; }
+>     if (t0 == b) return;
+>     if (t1 == b) { std::swap(t0, t1); return; }
+>     t1 = t0;
+>     t0 = b;
+> }
+314c335
+<     std::vector<uint32_t> target(nid, NONE);
+---
+>     std::vector<uint32_t> target(nid, NONE), target2(nid, NONE);
+317a339
+>     T glob;
+322,323c344,345
+<             T& t = tt[s.pc[i] % TRAINING_ENTRIES];
+<             if (t.valid && t.pc == s.pc[i] && t.last != L) {
+---
+>             T& t = g_train_global ? glob : tt[s.pc[i] % TRAINING_ENTRIES];
+>             if (t.valid && (g_train_global || t.pc == s.pc[i]) && t.last != L) {
+325c347
+<                 target[t.last] = L;
+---
+>                 markov_update(target[t.last], target2[t.last], L);
+331c353,356
+<         if (present[L] && target[L] != NONE && target[L] != L &&
+---
+>         if (!present[L])
+>             continue;
+>         bool u = false;
+>         if (target[L] != NONE && target[L] != L &&
+332a358,362
+>             u = true;
+>         if (g_targets > 1 && target2[L] != NONE && target2[L] != L && target2[L] != target[L] &&
+>             page_ok(s.line, L, target2[L]) && sc.score(static_cast<uint32_t>(i), target2[L]))
+>             u = true;
+>         if (u)
+341a372
+>     uint32_t target2 = NONE;
+374a406,410
+>         else if (!std::strcmp(argv[a], "--train")) {
+>             if (!std::strcmp(argv[a + 1], "global")) g_train_global = true;
+>             else if (std::strcmp(argv[a + 1], "pc")) { std::fprintf(stderr, "--train must be pc or global\n"); return 1; }
+>         }
+>         else if (!std::strcmp(argv[a], "--targets")) g_targets = std::atoi(argv[a + 1]);
+375a412,415
+>     if (g_targets < 1 || g_targets > 2) {
+>         std::fprintf(stderr, "--targets must be 1 or 2\n");
+>         return 1;
+>     }
+453a494
+>     T glob;
+516,517c557,558
+<             T& tr = tt[s.pc[i] % TRAINING_ENTRIES];
+<             if (tr.valid && tr.pc == s.pc[i] && tr.last != L) {
+---
+>             T& tr = g_train_global ? glob : tt[s.pc[i] % TRAINING_ENTRIES];
+>             if (tr.valid && (g_train_global || tr.pc == s.pc[i]) && tr.last != L) {
+519c560
+<                     e->target = L;
+---
+>                     markov_update(e->target, e->target2, L);
+545a587,595
+>             if (g_targets > 1 && e.target2 != NONE && e.target2 != L && e.target2 != e.target &&
+>                 page_ok(s.line, L, e.target2)) {
+>                 if (roi_now) r.issued++;
+>                 const bool u = sc.score(t, e.target2);
+>                 if (u && roi_now) {
+>                     r.useful++;
+>                     e.util++;
+>                 }
+>             }

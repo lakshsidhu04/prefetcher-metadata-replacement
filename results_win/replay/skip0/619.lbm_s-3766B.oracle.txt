@@ -1,0 +1,4 @@
+PREFETCH_FETCHES 0 (issued prefetches whose target was not resident), of which IN_FLIGHT 0
+policy=oracle sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=655332
+LOOKUPS 547470 HITS 0 ISSUED 0 USEFUL 0 BYPASSES 547442
+BASE_MISSES 547470 COVERAGE 0.000% USEFUL_PER_HIT 0.000% ENTRIES_LOGGED 4096 ENTRIES_HIT 0 ENTRIES_USEFUL 0

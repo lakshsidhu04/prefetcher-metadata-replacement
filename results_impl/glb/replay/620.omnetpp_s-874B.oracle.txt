@@ -1,0 +1,5 @@
+EMITTED future for 74240 triggers to /Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/620.omnetpp_s-874B.skip0.bin
+PREFETCH_FETCHES 56980 (issued prefetches whose target was not resident), of which IN_FLIGHT 4
+policy=oracle sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=1273414
+LOOKUPS 1064425 HITS 96360 ISSUED 142108 USEFUL 36103 BYPASSES 736123
+BASE_MISSES 822666 COVERAGE 4.389% USEFUL_PER_HIT 37.467% ENTRIES_LOGGED 50138 ENTRIES_HIT 32747 ENTRIES_USEFUL 24892

@@ -1,0 +1,91 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Skip Instructions: 0
+Warmup Instructions: 20000000
+Simulation Instructions: 100000000
+Number of CPUs: 1
+LLC sets: 2048
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/605.mcf_s-1644B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+LLC Triangel-style temporal prefetcher: 64 sets, 16 ways, oracle metadata replacement (11885 triggers with future)
+Heartbeat CPU 0 instructions: 10000003 cycles: 7129154 heartbeat IPC: 1.40269 cumulative IPC: 1.40269 (Simulation time: 0 hr 1 min 17 sec) 
+Heartbeat CPU 0 instructions: 20000001 cycles: 14256328 heartbeat IPC: 1.40308 cumulative IPC: 1.40289 (Simulation time: 0 hr 2 min 38 sec) 
+
+Warmup complete CPU 0 instructions: 20000001 cycles: 14256328 (Simulation time: 0 hr 2 min 38 sec) 
+
+Heartbeat CPU 0 instructions: 30000000 cycles: 81010541 heartbeat IPC: 0.149803 cumulative IPC: 0.149803 (Simulation time: 0 hr 4 min 46 sec) 
+Heartbeat CPU 0 instructions: 40000000 cycles: 148120342 heartbeat IPC: 0.14901 cumulative IPC: 0.149405 (Simulation time: 0 hr 6 min 48 sec) 
+Heartbeat CPU 0 instructions: 50000000 cycles: 215282504 heartbeat IPC: 0.148893 cumulative IPC: 0.149234 (Simulation time: 0 hr 8 min 39 sec) 
+Heartbeat CPU 0 instructions: 60000001 cycles: 281954655 heartbeat IPC: 0.149988 cumulative IPC: 0.149422 (Simulation time: 0 hr 10 min 29 sec) 
+Heartbeat CPU 0 instructions: 70000001 cycles: 348678784 heartbeat IPC: 0.149871 cumulative IPC: 0.149511 (Simulation time: 0 hr 12 min 28 sec) 
+Heartbeat CPU 0 instructions: 80000000 cycles: 415722249 heartbeat IPC: 0.149157 cumulative IPC: 0.149452 (Simulation time: 0 hr 13 min 52 sec) 
+Heartbeat CPU 0 instructions: 90000000 cycles: 482416194 heartbeat IPC: 0.149939 cumulative IPC: 0.149522 (Simulation time: 0 hr 15 min 1 sec) 
+Heartbeat CPU 0 instructions: 100000001 cycles: 550090732 heartbeat IPC: 0.147766 cumulative IPC: 0.1493 (Simulation time: 0 hr 16 min 11 sec) 
+Heartbeat CPU 0 instructions: 110000000 cycles: 618339242 heartbeat IPC: 0.146523 cumulative IPC: 0.148986 (Simulation time: 0 hr 17 min 22 sec) 
+Heartbeat CPU 0 instructions: 120000000 cycles: 686863820 heartbeat IPC: 0.145933 cumulative IPC: 0.148675 (Simulation time: 0 hr 18 min 30 sec) 
+Finished CPU 0 instructions: 100000000 cycles: 672607500 cumulative IPC: 0.148675 (Simulation time: 0 hr 18 min 30 sec) 
+
+ChampSim completed all CPUs
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 0.148675 instructions: 100000000 cycles: 672607500
+L1D TOTAL     ACCESS:   50191609  HIT:   41191841  MISS:    8999768
+L1D LOAD      ACCESS:   30498968  HIT:   25872631  MISS:    4626337
+L1D RFO       ACCESS:   19692641  HIT:   15319210  MISS:    4373431
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 258.535 cycles
+L1I TOTAL     ACCESS:   18469287  HIT:   18469287  MISS:          0
+L1I LOAD      ACCESS:   18469287  HIT:   18469287  MISS:          0
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: nan cycles
+L2C TOTAL     ACCESS:   17999443  HIT:    9590982  MISS:    8408461
+L2C LOAD      ACCESS:    4626246  HIT:     593321  MISS:    4032925
+L2C RFO       ACCESS:    4373432  HIT:        360  MISS:    4373072
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:    8999765  HIT:    8997301  MISS:       2464
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 253.31 cycles
+LLC TOTAL     ACCESS:   17100145  HIT:    9750777  MISS:    7349368
+LLC LOAD      ACCESS:    4032864  HIT:    1108651  MISS:    2924213
+LLC RFO       ACCESS:    4373072  HIT:      15889  MISS:    4357183
+LLC PREFETCH  ACCESS:     287713  HIT:     223761  MISS:      63952
+LLC WRITEBACK ACCESS:    8406496  HIT:    8402476  MISS:       4020
+LLC PREFETCH  REQUESTED:     288124  ISSUED:     288124  USEFUL:      57366  USELESS:       6619
+LLC AVERAGE MISS LATENCY: 243.783 cycles
+Major fault: 0 Minor fault: 257383
+LLC Triangel metadata utility
+  METADATA_LOOKUPS: 4032866  METADATA_HITS: 288124  HIT_RATE: 7.1444%
+  PREFETCHES_ISSUED: 288124  USEFUL_PREFETCHES: 57366  ORPHANED_HITS: 25716  UTILITY_PER_METADATA_HIT: 19.9102%
+  METADATA_BYPASSES: 2725008
+  HIT_UTILITY_GAP: -12.7658 percentage_points
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:      37202  ROW_BUFFER_MISS:    7306786
+ DBUS_CONGESTED:    7354543
+ WQ ROW_BUFFER_HIT:    1777897  ROW_BUFFER_MISS:    5563886  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 6
+
+CPU 0 Branch Prediction Accuracy: 94.8199% MPKI: 6.43693 Average ROB Occupancy at Mispredict: 100.537
+
+Branch types
+NOT_BRANCH: 87573628 87.5736%
+BRANCH_DIRECT_JUMP: 1492790 1.49279%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 6560151 6.56015%
+BRANCH_DIRECT_CALL: 2186717 2.18672%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 2186717 2.18672%
+BRANCH_OTHER: 0 0%
+

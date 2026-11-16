@@ -1,0 +1,83 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Skip Instructions: 0
+Warmup Instructions: 1000000
+Simulation Instructions: 4000000
+Number of CPUs: 1
+LLC sets: 2048
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/482.sphinx3-1522B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+LLC Triangel-style temporal prefetcher: 256 sets, 16 ways, SRRIP metadata replacement [Triangel filter: reuse/pattern conf, history sampler 1024 entries 8-way, insert prob 0.25]
+
+Warmup complete CPU 0 instructions: 1000002 cycles: 351907 (Simulation time: 0 hr 0 min 3 sec) 
+
+DBG events 20000 first 20000 log2dist:
+DBG events 40000 first 39938 log2dist: 14:36 15:26
+Finished CPU 0 instructions: 4000002 cycles: 5890638 cumulative IPC: 0.679044 (Simulation time: 0 hr 0 min 29 sec) 
+
+ChampSim completed all CPUs
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 0.679044 instructions: 4000002 cycles: 5890638
+L1D TOTAL     ACCESS:     545366  HIT:     488851  MISS:      56515
+L1D LOAD      ACCESS:     499733  HIT:     447124  MISS:      52609
+L1D RFO       ACCESS:      45633  HIT:      41727  MISS:       3906
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 141.901 cycles
+L1I TOTAL     ACCESS:     761871  HIT:     761774  MISS:         97
+L1I LOAD      ACCESS:     761871  HIT:     761774  MISS:         97
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: 201.845 cycles
+L2C TOTAL     ACCESS:      60633  HIT:      11408  MISS:      49225
+L2C LOAD      ACCESS:      52706  HIT:       7137  MISS:      45569
+L2C RFO       ACCESS:       3906  HIT:        252  MISS:       3654
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:       4021  HIT:       4019  MISS:          2
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 145.205 cycles
+LLC TOTAL     ACCESS:      53477  HIT:       6445  MISS:      47032
+LLC LOAD      ACCESS:      45569  HIT:       1371  MISS:      44198
+LLC RFO       ACCESS:       3654  HIT:        911  MISS:       2743
+LLC PREFETCH  ACCESS:        283  HIT:        193  MISS:         90
+LLC WRITEBACK ACCESS:       3971  HIT:       3970  MISS:          1
+LLC PREFETCH  REQUESTED:        286  ISSUED:        286  USEFUL:         85  USELESS:          0
+LLC AVERAGE MISS LATENCY: 120.022 cycles
+Major fault: 0 Minor fault: 1947
+LLC Triangel metadata utility
+  METADATA_LOOKUPS: 45569  METADATA_HITS: 286  HIT_RATE: 0.62762%
+  PREFETCHES_ISSUED: 286  USEFUL_PREFETCHES: 85  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 29.7203%
+  METADATA_BYPASSES: 0
+  PREFETCH_REDUNDANT: 193  PREFETCH_WASTED_EVICT: 0
+  HIT_UTILITY_GAP: -29.0927 percentage_points
+  FILTER_TRAIN_EVENTS: 44066  FILTER_REUSE_BLOCKED: 42171  FILTER_PATTERN_SUPPRESSED: 0  SAMPLER_HITS: 0  SAMPLER_INSERTS: 11202  SAMPLER_UNREUSED_EVICTIONS: 11202  END_PCS_REUSE_OK: 208/275  END_PCS_PATTERN_OK: 275/275
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:      33489  ROW_BUFFER_MISS:      13542
+ DBUS_CONGESTED:       3219
+ WQ ROW_BUFFER_HIT:       1911  ROW_BUFFER_MISS:       1033  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 5
+
+CPU 0 Branch Prediction Accuracy: 96.1243% MPKI: 3.387 Average ROB Occupancy at Mispredict: 203.13
+
+Branch types
+NOT_BRANCH: 3650354 91.2588%
+BRANCH_DIRECT_JUMP: 7107 0.177675%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 333159 8.32897%
+BRANCH_DIRECT_CALL: 4650 0.11625%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 4649 0.116225%
+BRANCH_OTHER: 0 0%
+

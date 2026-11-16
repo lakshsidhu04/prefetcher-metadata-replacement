@@ -1,0 +1,46 @@
+21:30:45 alone 403.gcc-16B exit 0
+21:32:13 alone 605.mcf_s-665B exit 0
+21:32:15 alone 482.sphinx3-1522B exit 0
+21:32:54 alone 462.libquantum-1343B exit 0
+21:32:59 alone 450.soplex-92B exit 0
+21:33:37 alone 437.leslie3d-273B exit 0
+21:37:25 alone 623.xalancbmk_s-700B exit 0
+21:37:32 alone 619.lbm_s-3766B exit 0
+21:39:16 alone 605.mcf_s-1644B exit 0
+21:39:31 alone 620.omnetpp_s-874B exit 0
+22:49:58 mix1 nopf exit 0 4622s
+22:50:20 mix1 srrip exit 0 4641s
+22:50:58 mix1 mj exit 0 4641s
+22:55:08 mix1 util exit 0 4663s
+22:56:18 mix1 odmr exit 0 4726s
+22:56:36 mix1 mj_util exit 0 4640s
+23:15:36 mix6 nopf exit 0 5765s
+00:07:33 mix3 nopf exit 0 4257s
+00:12:19 mix3 srrip exit 0 3402s
+00:25:28 mix6 srrip exit 0 5730s
+00:25:35 mix6 mj exit 0 5715s
+00:26:13 mix6 util exit 0 5715s
+00:27:20 mix3 mj exit 0 1187s
+00:28:29 mix6 odmr exit 0 5601s
+00:29:35 mix6 mj_util exit 0 5597s
+00:31:55 mix3 util exit 0 1176s
+00:46:18 mix3 odmr exit 0 1250s
+00:46:19 mix3 mj_util exit 0 1244s
+00:56:52 mix5 nopf exit 0 1839s
+00:57:58 mix5 srrip exit 0 1838s
+00:59:06 mix5 mj exit 0 1837s
+01:00:07 mix5 util exit 0 1831s
+01:03:15 mix5 odmr exit 0 1880s
+01:17:36 mix5 mj_util exit 0 1878s
+01:29:52 mix2 nopf exit 0 2613s
+01:30:58 mix4 nopf exit 0 802s
+01:42:41 mix2 srrip exit 0 2750s
+01:44:52 mix2 mj exit 0 2814s
+01:46:54 mix4 srrip exit 0 1023s
+01:47:24 mix2 util exit 0 2898s
+01:48:40 mix4 mj exit 0 1062s
+01:49:29 mix2 odmr exit 0 2962s
+01:53:03 mix2 mj_util exit 0 2988s
+02:00:31 mix4 util exit 0 1069s
+02:01:26 mix4 odmr exit 0 994s
+02:02:08 mix4 mj_util exit 0 913s

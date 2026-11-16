@@ -1,0 +1,5 @@
+dual 16 8 brrip 437.leslie3d-273B.champsimtrace.xz
+dual 16 8 brrip 620.omnetpp_s-874B.champsimtrace.xz
+dual 16 8 brrip 605.mcf_s-1644B.champsimtrace.xz
+dual 16 8 brrip 482.sphinx3-1522B.champsimtrace.xz
+dual 16 8 brrip 450.soplex-92B.champsimtrace.xz

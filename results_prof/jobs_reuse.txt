@@ -1,0 +1,9 @@
+256 482.sphinx3-1522B.champsimtrace.xz 0
+256 450.soplex-92B.champsimtrace.xz 0
+256 605.mcf_s-1644B.champsimtrace.xz 0
+1024 482.sphinx3-1522B.champsimtrace.xz 0
+1024 450.soplex-92B.champsimtrace.xz 0
+4096 482.sphinx3-1522B.champsimtrace.xz 0
+4096 450.soplex-92B.champsimtrace.xz 0
+1024 605.mcf_s-1644B.champsimtrace.xz 0
+4096 605.mcf_s-1644B.champsimtrace.xz 0

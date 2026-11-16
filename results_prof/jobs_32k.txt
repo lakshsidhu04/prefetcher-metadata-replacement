@@ -1,0 +1,4 @@
+sweep_srrip_s2048 srrip 2048 1 16 srrip none - 482.sphinx3-1522B.champsimtrace.xz 0
+sweep_mj_s2048 mj 2048 1 16 srrip none - 482.sphinx3-1522B.champsimtrace.xz 0
+sweep_util_s2048 util_sampled 2048 1 16 brrip none - 482.sphinx3-1522B.champsimtrace.xz 0
+sweep_oracle_s2048 oracle 2048 1 16 srrip none - 482.sphinx3-1522B.champsimtrace.xz 0

@@ -1,0 +1,110 @@
+49a50,64
+> // markov_glb additions (a global-history, multi-successor Markov prefetcher in the style of Joseph and
+> // Grunwald's Markov prefetcher, ISCA 1997, and of STMS/Domino global temporal streams, held on chip in
+> // the same set-associative table). Both default to triangel_cfg's behaviour exactly:
+> //   TRIANGEL_TRAIN  = pc (default): per-PC training table as above.
+> //                     global: one global register holds the previous LLC demand miss line A and the PC
+> //                     that missed on it; on each LLC demand miss B != A, A -> B is trained with that stored
+> //                     PC as the entry's training PC (the signature util* and mj use). The util_sampled
+> //                     shadow sees the same events. The per-PC training table is not used.
+> //   TRIANGEL_TARGETS = 1 (default) | 2: successors per entry. With 2 they are kept in MRU order; training
+> //                     A -> B leaves them unchanged if B is successor 0, swaps them if B is successor 1, and
+> //                     otherwise shifts successor 0 to 1 and makes B successor 0. A lookup hit prefetches
+> //                     every valid successor (different from the trigger and from each other), each credited
+> //                     to the entry. A shadow entry confirms (useful) if B matches any stored successor.
+> //                     Requires TRIANGEL_DEGREE=1. An entry then stores two targets (more storage per entry).
+> //
+124a140
+>     uint64_t target_addr2 = 0; // second (older) successor, TRIANGEL_TARGETS=2 only
+144a161,162
+>     uint64_t second_issued = 0;   // TRIANGEL_TARGETS=2: prefetches of successor 1 (included above)
+>     uint64_t hits_two_targets = 0; // TRIANGEL_TARGETS=2: lookup hits on an entry holding two successors
+158a177,198
+> 
+> // TRIANGEL_TRAIN=global: the previous LLC demand miss line and the PC that missed on it.
+> bool g_train_global = false;
+> uint32_t g_targets = 1; // TRIANGEL_TARGETS
+> TrainingEntry g_global_train;
+> 
+> // Records successor `b` for a pair stored as (t0, t1), MRU first. With one target b simply replaces t0.
+> void markov_update(uint64_t& t0, uint64_t& t1, uint64_t b)
+> {
+>     if (g_targets < 2) {
+>         t0 = b;
+>         return;
+>     }
+>     if (t0 == b)
+>         return;
+>     if (t1 == b) {
+>         std::swap(t0, t1);
+>         return;
+>     }
+>     t1 = t0;
+>     t0 = b;
+> }
+580a621
+>     uint64_t target2 = 0; // TRIANGEL_TARGETS=2: older successor
+607c648
+<             if (e.target == target && !e.confirmed) {
+---
+>             if ((e.target == target || (g_targets > 1 && e.target2 == target)) && !e.confirmed) {
+613c654
+<             e.target = target;
+---
+>             markov_update(e.target, e.target2, target);
+630a672
+>     slot->target2 = 0;
+857a900,913
+>     if (const char* v = std::getenv("TRIANGEL_TRAIN")) {
+>         if (!std::strcmp(v, "global"))
+>             g_train_global = true;
+>         else if (std::strcmp(v, "pc")) {
+>             cout << "TRIANGEL_TRAIN must be pc or global" << endl;
+>             std::exit(1);
+>         }
+>     }
+>     if (const char* v = std::getenv("TRIANGEL_TARGETS"))
+>         g_targets = static_cast<uint32_t>(std::atoi(v));
+>     if (g_targets < 1 || g_targets > 2 || (g_targets > 1 && g_degree > 1)) {
+>         cout << "TRIANGEL_TARGETS must be 1 or 2, and 1 with TRIANGEL_DEGREE > 1" << endl;
+>         std::exit(1);
+>     }
+896a953,956
+>     if (g_train_global)
+>         cout << " [global miss-history training]";
+>     if (g_targets > 1)
+>         cout << " [" << g_targets << " targets per entry]";
+960,961c1020,1022
+<         TrainingEntry& t = training_table[ip % TRAINING_ENTRIES];
+<         if (t.valid && t.pc == ip && t.last_miss_line != line_addr) {
+---
+>         // Per-PC: the PC's own previous miss (same PC required). Global: the previous miss of any PC.
+>         TrainingEntry& t = g_train_global ? g_global_train : training_table[ip % TRAINING_ENTRIES];
+>         if (t.valid && (g_train_global || t.pc == ip) && t.last_miss_line != line_addr) {
+966,967c1027,1030
+<             if (loc.first != g_sets)
+<                 metadata_table[loc.first][loc.second].target_addr = line_addr;
+---
+>             if (loc.first != g_sets) {
+>                 MetadataEntry& m = metadata_table[loc.first][loc.second];
+>                 markov_update(m.target_addr, m.target_addr2, line_addr);
+>             }
+1005a1069,1082
+>         // TRIANGEL_TARGETS=2: also prefetch the older successor, credited to the same entry.
+>         if (g_targets > 1 && entry.target_addr2 != 0 && entry.target_addr2 != line_addr &&
+>             entry.target_addr2 != entry.target_addr) {
+>             if (roi)
+>                 g_stats.hits_two_targets++;
+>             const bool issued = prefetch_line_xpage(ip, addr, entry.target_addr2 << LOG2_BLOCK_SIZE, FILL_LLC,
+>                                                     meta_pack(entry.sig, entry.entry_id));
+>             if (issued && roi) {
+>                 g_stats.prefetches_issued++;
+>                 g_stats.second_issued++;
+>             }
+>             if (issued && g_prof_out)
+>                 g_prof_counters[entry.pc].issued++;
+>         }
+1090a1168,1170
+>     if (g_targets > 1)
+>         cout << "  HITS_WITH_TWO_TARGETS: " << g_stats.hits_two_targets
+>              << "  SECOND_TARGET_PREFETCHES: " << g_stats.second_issued << endl;

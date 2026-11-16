@@ -1,0 +1,5 @@
+EMITTED future for 65318 triggers to /Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/450.soplex-92B.skip0.bin
+PREFETCH_FETCHES 139850 (issued prefetches whose target was not resident), of which IN_FLIGHT 29
+policy=oracle sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=2864260
+LOOKUPS 2366462 HITS 184470 ISSUED 233180 USEFUL 88456 BYPASSES 1598461
+BASE_MISSES 1843887 COVERAGE 4.797% USEFUL_PER_HIT 47.951% ENTRIES_LOGGED 141434 ENTRIES_HIT 92193 ENTRIES_USEFUL 62262

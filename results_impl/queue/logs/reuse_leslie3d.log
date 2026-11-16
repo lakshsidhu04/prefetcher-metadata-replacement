@@ -1,0 +1,3 @@
+complete: /Users/lakshsidhu/ACA/Champsim/results_impl/reuse/record/skip0/437.leslie3d-273B.txt
+EMITTED reuse future: 442596 lines, 555115 demand accesses -> /Users/lakshsidhu/ACA/Champsim/results_oracle/reuse/437.leslie3d-273B.skip0.reuse.bin
+complete: /Users/lakshsidhu/ACA/Champsim/results_impl/reuse/oracle_reuse_s256/skip0/437.leslie3d-273B.txt

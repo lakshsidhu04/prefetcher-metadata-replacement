@@ -1,0 +1,7 @@
+# id  trace0 trace1 trace2 trace3   (names in dpc3_traces/, without .champsimtrace.xz)
+mix1 482.sphinx3-1522B 450.soplex-92B 605.mcf_s-1644B 620.omnetpp_s-874B
+mix6 605.mcf_s-1644B 620.omnetpp_s-874B 623.xalancbmk_s-700B 403.gcc-16B
+mix3 450.soplex-92B 605.mcf_s-665B 623.xalancbmk_s-700B 437.leslie3d-273B
+mix5 450.soplex-92B 482.sphinx3-1522B 605.mcf_s-665B 619.lbm_s-3766B
+mix2 482.sphinx3-1522B 619.lbm_s-3766B 403.gcc-16B 462.libquantum-1343B
+mix4 482.sphinx3-1522B 482.sphinx3-1522B 482.sphinx3-1522B 482.sphinx3-1522B

@@ -1,0 +1,222 @@
+0	selftest	echo queue-ok
+1	reuse_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/reuse/chain.sh 437.leslie3d-273B 256
+1	reuse_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/reuse/chain.sh 620.omnetpp_s-874B 256
+1	hk_hawkeye_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_libquantum	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 462.libquantum-1343B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_xalancbmk	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 623.xalancbmk_s-700B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_gcc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 403.gcc-16B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_hawkeye_lbm	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 619.lbm_s-3766B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk_mjutil_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_libquantum	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 462.libquantum-1343B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	hk_mjutil_xalancbmk	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 623.xalancbmk_s-700B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+2	hk_hawkeyedeg4_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk_hawkeyedeg4_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk_hawkeyedeg4_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk_hawkeyedeg4_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk_hawkeyedeg4_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk_hawkeyedeg4_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+1	glb_srrip_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/srrip_s256 markov_glb 605.mcf_s-1644B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=srrip
+1	glb_srrip_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/srrip_s256 markov_glb 482.sphinx3-1522B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=srrip
+1	glb_srrip_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/srrip_s256 markov_glb 450.soplex-92B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=srrip
+1	glb_srrip_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/srrip_s256 markov_glb 437.leslie3d-273B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=srrip
+1	glb_srrip_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/srrip_s256 markov_glb 620.omnetpp_s-874B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=srrip
+1	glb_util_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/util_s256 markov_glb 605.mcf_s-1644B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip
+1	glb_util_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/util_s256 markov_glb 482.sphinx3-1522B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip
+1	glb_util_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/util_s256 markov_glb 450.soplex-92B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip
+1	glb_util_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/util_s256 markov_glb 437.leslie3d-273B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip
+1	glb_util_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/util_s256 markov_glb 620.omnetpp_s-874B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip
+2	glb_mj_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/mj_s256 markov_glb 605.mcf_s-1644B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=mj
+2	glb_mj_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/mj_s256 markov_glb 482.sphinx3-1522B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=mj
+2	glb_mj_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/mj_s256 markov_glb 450.soplex-92B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=mj
+2	glb_mj_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/mj_s256 markov_glb 437.leslie3d-273B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=mj
+2	glb_mj_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/mj_s256 markov_glb 620.omnetpp_s-874B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=mj
+1	pd_density_605.mcf_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 605.mcf_s-1644B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/605.mcf_s-1644B.profile
+1	pd_density_482.sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 482.sphinx3-1522B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/482.sphinx3-1522B.profile
+1	pd_density_450.soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 450.soplex-92B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/450.soplex-92B.profile
+1	pd_density_437.leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 437.leslie3d-273B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/437.leslie3d-273B.profile
+1	pd_density_620.omnetpp_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 620.omnetpp_s-874B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/620.omnetpp_s-874B.profile
+1	flt_srrip_/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh	605.mcf_s-1644B 482.sphinx3-1522B 450.soplex-92B 437.leslie3d-273B 620.omnetpp_s-874B flt/srrip_s256 triangel_flt  0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh	605.mcf_s-1644B 482.sphinx3-1522B 450.soplex-92B 437.leslie3d-273B 620.omnetpp_s-874B flt/util_s256 triangel_flt  0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+2	flt_mj_/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh	605.mcf_s-1644B 482.sphinx3-1522B 450.soplex-92B 437.leslie3d-273B 620.omnetpp_s-874B flt/mj_s256 triangel_flt  0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh	605.mcf_s-1644B 482.sphinx3-1522B 450.soplex-92B 437.leslie3d-273B 620.omnetpp_s-874B flt/oracle_s256 triangel_flt /Users/lakshsidhu/ACA/Champsim 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=605.mcf_s-1644B 482.sphinx3-1522B 450.soplex-92B 437.leslie3d-273B 620.omnetpp_s-874B/results_win/future/.skip0.bin
+1	flt_srrip_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/srrip_s256 triangel_flt 605.mcf_s-1644B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/util_s256 triangel_flt 605.mcf_s-1644B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+1	flt_srrip_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/srrip_s256 triangel_flt 482.sphinx3-1522B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/util_s256 triangel_flt 482.sphinx3-1522B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+1	flt_srrip_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/srrip_s256 triangel_flt 450.soplex-92B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/util_s256 triangel_flt 450.soplex-92B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+1	flt_srrip_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/srrip_s256 triangel_flt 437.leslie3d-273B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/util_s256 triangel_flt 437.leslie3d-273B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+1	flt_srrip_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/srrip_s256 triangel_flt 620.omnetpp_s-874B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	flt_util_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/util_s256 triangel_flt 620.omnetpp_s-874B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+2	flt_mj_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/mj_s256 triangel_flt 605.mcf_s-1644B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/oracle_s256 triangel_flt 605.mcf_s-1644B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_win/future/605.mcf_s-1644B.skip0.bin
+2	flt_mj_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/mj_s256 triangel_flt 482.sphinx3-1522B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/oracle_s256 triangel_flt 482.sphinx3-1522B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_win/future/482.sphinx3-1522B.skip0.bin
+2	flt_mj_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/mj_s256 triangel_flt 450.soplex-92B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/oracle_s256 triangel_flt 450.soplex-92B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_win/future/450.soplex-92B.skip0.bin
+2	flt_mj_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/mj_s256 triangel_flt 437.leslie3d-273B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/oracle_s256 triangel_flt 437.leslie3d-273B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_win/future/437.leslie3d-273B.skip0.bin
+2	flt_mj_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/mj_s256 triangel_flt 620.omnetpp_s-874B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+2	flt_oracle_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh flt/oracle_s256 triangel_flt 620.omnetpp_s-874B 0 TRIANGEL_FILTER=1 TRIANGEL_POLICY=oracle TRIANGEL_SETS=256 ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_win/future/620.omnetpp_s-874B.skip0.bin
+3	glb_oracle_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/oracle_s256 markov_glb 605.mcf_s-1644B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=oracle ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/605.mcf_s-1644B.skip0.bin
+3	glb_oracle_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/oracle_s256 markov_glb 482.sphinx3-1522B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=oracle ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/482.sphinx3-1522B.skip0.bin
+3	glb_oracle_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/oracle_s256 markov_glb 450.soplex-92B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=oracle ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/450.soplex-92B.skip0.bin
+3	glb_oracle_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/oracle_s256 markov_glb 437.leslie3d-273B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=oracle ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/437.leslie3d-273B.skip0.bin
+3	glb_oracle_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh glb/oracle_s256 markov_glb 620.omnetpp_s-874B 0 TRIANGEL_TRAIN=global TRIANGEL_TARGETS=2 TRIANGEL_SETS=256 TRIANGEL_POLICY=oracle ORACLE_FUTURE=/Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/620.omnetpp_s-874B.skip0.bin
+1	hk2_hawkeye_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_libquantum	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 462.libquantum-1343B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_xalancbmk	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 623.xalancbmk_s-700B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_gcc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 403.gcc-16B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	hk2_hawkeye_lbm	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 619.lbm_s-3766B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hk2_hawkeyedeg4_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk2_hawkeyedeg4_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk2_hawkeyedeg4_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk2_hawkeyedeg4_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk2_hawkeyedeg4_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hk2_hawkeyedeg4_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_deg4_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256 TRIANGEL_DEGREE=4
+2	hkv_hawkeye_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_libquantum	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 462.libquantum-1343B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	hkv_hawkeye_xalancbmk	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeyev_s256 triangel_hkv 623.xalancbmk_s-700B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	gap_oracle_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/chain.sh bfs-10
+1	gap_srrip_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/srrip_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	gap_mj_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/mj_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+1	gap_util_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/util_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+2	gap_hawkeye_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	gap_mjutil_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/mjutil_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=mj_util TRIANGEL_SHADOW_WAYS=16 TRIANGEL_SETS=256
+0.5	h3_hawkeye_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-1644B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+0.5	h3_hawkeye_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 482.sphinx3-1522B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+0.5	h3_hawkeye_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 450.soplex-92B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+0.5	h3_hawkeye_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 437.leslie3d-273B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+0.5	h3_hawkeye_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 620.omnetpp_s-874B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+0.5	h3_hawkeye_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/hawkeye_s256 triangel_hk 605.mcf_s-665B 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1.5	pd2_density_605.mcf_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 605.mcf_s-1644B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/605.mcf_s-1644B.profile
+1.5	pd2_density_482.sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 482.sphinx3-1522B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/482.sphinx3-1522B.profile
+1.5	pd2_density_450.soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 450.soplex-92B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/450.soplex-92B.profile
+1.5	pd2_density_437.leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 437.leslie3d-273B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/437.leslie3d-273B.profile
+1.5	pd2_density_620.omnetpp_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh pd/prof_density_s256 triangel_pd 620.omnetpp_s-874B 0 TRIANGEL_POLICY=prof TRIANGEL_SETS=256 TRIANGEL_PROF_METRIC=density TRIANGEL_PROFILE=/Users/lakshsidhu/ACA/Champsim/results_prof/profile/skip0/620.omnetpp_s-874B.profile
+1	gap_oracle_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/chain.sh cc-5
+1	gap_srrip_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/srrip_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	gap_mj_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/mj_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+1	gap_util_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/util_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+2	gap_hawkeye_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	gap_mjutil_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/mjutil_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=mj_util TRIANGEL_SHADOW_WAYS=16 TRIANGEL_SETS=256
+1.4	gap2_hawkeye_bfs	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/bfs-10/bfs-10.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1.4	gap2_hawkeye_cc	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/cc-5/cc-5.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	gap_oracle_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/chain.sh pr-3
+1	gap_srrip_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/srrip_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=srrip TRIANGEL_SETS=256
+1	gap_mj_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/mj_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=mj TRIANGEL_SETS=256
+1	gap_util_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh gap/util_s256 triangel_cfg /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=util_sampled TRIANGEL_SHADOW_WAYS=16 TRIANGEL_INSERT=brrip TRIANGEL_SETS=256
+2	gap_hawkeye_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+2	gap_mjutil_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/mjutil_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=mj_util TRIANGEL_SHADOW_WAYS=16 TRIANGEL_SETS=256
+1.4	gap2_hawkeye_pr	/Users/lakshsidhu/ACA/Champsim/results_impl/gap/run_hk.sh gap/hawkeye_s256 triangel_hk /Users/lakshsidhu/ACA/Champsim/gap_traces/pr-3/pr-3.trace.gz 0 TRIANGEL_POLICY=hawkeye TRIANGEL_SETS=256
+1	odmr_s256_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-1644B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 482.sphinx3-1522B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 450.soplex-92B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 437.leslie3d-273B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 620.omnetpp_s-874B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-665B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_libquantum	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 462.libquantum-1343B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmr_s256_xalancbmk	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 623.xalancbmk_s-700B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+1	odmru_s256_mcf1644	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 605.mcf_s-1644B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	odmru_s256_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 482.sphinx3-1522B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	odmru_s256_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 450.soplex-92B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	odmru_s256_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 437.leslie3d-273B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	odmru_s256_omnetpp	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 620.omnetpp_s-874B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1	odmru_s256_mcf665	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s256 triangel_odmr 605.mcf_s-665B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+1.5	odmr_s1024_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s1024 triangel_odmr 482.sphinx3-1522B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=1024
+1.5	odmru_s1024_sphinx3	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s1024 triangel_odmr 482.sphinx3-1522B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=1024 TRIANGEL_SHADOW_WAYS=16
+1.5	odmr_s1024_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s1024 triangel_odmr 450.soplex-92B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=1024
+1.5	odmru_s1024_soplex	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s1024 triangel_odmr 450.soplex-92B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=1024 TRIANGEL_SHADOW_WAYS=16
+1.5	odmr_s1024_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s1024 triangel_odmr 437.leslie3d-273B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=1024
+1.5	odmru_s1024_leslie3d	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmru_s1024 triangel_odmr 437.leslie3d-273B 0 TRIANGEL_POLICY=odmr_util TRIANGEL_SETS=1024 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_leslie3d_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 437.leslie3d-273B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_leslie3d_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 437.leslie3d-273B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_soplex_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 450.soplex-92B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_soplex_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 450.soplex-92B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_libquantum_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 462.libquantum-1343B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_libquantum_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 462.libquantum-1343B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_sphinx3_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 482.sphinx3-1522B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_sphinx3_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 482.sphinx3-1522B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf1644_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-1644B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf1644_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-1644B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf665_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-665B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf665_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-665B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_lbm_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 619.lbm_s-3766B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_lbm_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_omnetpp_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 620.omnetpp_s-874B 300000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_omnetpp_300000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 620.omnetpp_s-874B 300000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_leslie3d_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 437.leslie3d-273B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_leslie3d_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 437.leslie3d-273B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_soplex_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 450.soplex-92B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_soplex_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 450.soplex-92B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_libquantum_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 462.libquantum-1343B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_libquantum_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 462.libquantum-1343B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_sphinx3_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 482.sphinx3-1522B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_sphinx3_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 482.sphinx3-1522B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf1644_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-1644B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf1644_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-1644B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf665_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-665B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf665_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-665B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_lbm_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 619.lbm_s-3766B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_lbm_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_omnetpp_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 620.omnetpp_s-874B 600000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_omnetpp_600000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 620.omnetpp_s-874B 600000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_leslie3d_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 437.leslie3d-273B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_leslie3d_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 437.leslie3d-273B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_soplex_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 450.soplex-92B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_soplex_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 450.soplex-92B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_libquantum_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 462.libquantum-1343B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_libquantum_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 462.libquantum-1343B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_sphinx3_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 482.sphinx3-1522B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_sphinx3_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 482.sphinx3-1522B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf1644_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-1644B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf1644_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-1644B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf665_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-665B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf665_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-665B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_lbm_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 619.lbm_s-3766B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_lbm_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_omnetpp_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 620.omnetpp_s-874B 900000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_omnetpp_900000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 620.omnetpp_s-874B 900000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_leslie3d_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 437.leslie3d-273B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_leslie3d_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 437.leslie3d-273B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_soplex_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 450.soplex-92B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_soplex_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 450.soplex-92B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_libquantum_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 462.libquantum-1343B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_libquantum_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 462.libquantum-1343B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_sphinx3_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 482.sphinx3-1522B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_sphinx3_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 482.sphinx3-1522B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf1644_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-1644B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf1644_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-1644B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_mcf665_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 605.mcf_s-665B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_mcf665_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 605.mcf_s-665B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_lbm_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 619.lbm_s-3766B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_lbm_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+3	odmr_w_omnetpp_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 620.omnetpp_s-874B 1200000000 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+3.5	mju_w_omnetpp_1200000000	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 620.omnetpp_s-874B 1200000000 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+0	odmr_s256_gcc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 403.gcc-16B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+0	mju_s256_gcc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 403.gcc-16B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256
+0	odmr_s256_lbm_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh odmr/odmr_s256 triangel_odmr 619.lbm_s-3766B 0 TRIANGEL_POLICY=odmr TRIANGEL_SETS=256
+0	mju_s256_lbm_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256
+0	mju2_s256_gcc	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 403.gcc-16B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16
+0	mju2_s256_lbm_s	/Users/lakshsidhu/ACA/Champsim/results_impl/run.sh hk/mjutil_s256 triangel_hk 619.lbm_s-3766B 0 TRIANGEL_POLICY=mj_util TRIANGEL_SETS=256 TRIANGEL_SHADOW_WAYS=16

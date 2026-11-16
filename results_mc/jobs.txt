@@ -1,0 +1,46 @@
+./run_alone.sh 403.gcc-16B
+./run_alone.sh 437.leslie3d-273B
+./run_alone.sh 450.soplex-92B
+./run_alone.sh 462.libquantum-1343B
+./run_alone.sh 482.sphinx3-1522B
+./run_alone.sh 605.mcf_s-1644B
+./run_alone.sh 605.mcf_s-665B
+./run_alone.sh 619.lbm_s-3766B
+./run_alone.sh 620.omnetpp_s-874B
+./run_alone.sh 623.xalancbmk_s-700B
+./run_mix.sh mix1 nopf
+./run_mix.sh mix1 srrip
+./run_mix.sh mix1 mj
+./run_mix.sh mix1 util
+./run_mix.sh mix1 odmr
+./run_mix.sh mix1 mj_util
+./run_mix.sh mix6 nopf
+./run_mix.sh mix6 srrip
+./run_mix.sh mix6 mj
+./run_mix.sh mix6 util
+./run_mix.sh mix6 odmr
+./run_mix.sh mix6 mj_util
+./run_mix.sh mix3 nopf
+./run_mix.sh mix3 srrip
+./run_mix.sh mix3 mj
+./run_mix.sh mix3 util
+./run_mix.sh mix3 odmr
+./run_mix.sh mix3 mj_util
+./run_mix.sh mix5 nopf
+./run_mix.sh mix5 srrip
+./run_mix.sh mix5 mj
+./run_mix.sh mix5 util
+./run_mix.sh mix5 odmr
+./run_mix.sh mix5 mj_util
+./run_mix.sh mix2 nopf
+./run_mix.sh mix2 srrip
+./run_mix.sh mix2 mj
+./run_mix.sh mix2 util
+./run_mix.sh mix2 odmr
+./run_mix.sh mix2 mj_util
+./run_mix.sh mix4 nopf
+./run_mix.sh mix4 srrip
+./run_mix.sh mix4 mj
+./run_mix.sh mix4 util
+./run_mix.sh mix4 odmr
+./run_mix.sh mix4 mj_util

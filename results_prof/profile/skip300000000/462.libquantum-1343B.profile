@@ -1,0 +1,6 @@
+# pc(hex) inserted issued redundant useful wasted
+4011ae 1047807 1055 0 465 0
+4011c3 2 0 0 0 0
+401442 942554 0 0 0 0
+401587 1311280 1009 1 486 0
+4015b1 1 0 0 0 0

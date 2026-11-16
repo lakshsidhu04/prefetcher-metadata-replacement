@@ -1,0 +1,8 @@
+elacc_0.001 prof 256 1 16 srrip self 0.001 605.mcf_s-1644B.champsimtrace.xz 0
+elacc_0.001 prof 256 1 16 srrip self 0.001 437.leslie3d-273B.champsimtrace.xz 0
+elacc_0.1 prof 256 1 16 srrip self 0.1 605.mcf_s-1644B.champsimtrace.xz 0
+elacc_0.1 prof 256 1 16 srrip self 0.1 437.leslie3d-273B.champsimtrace.xz 0
+elacc_0.25 prof 256 1 16 srrip self 0.25 605.mcf_s-1644B.champsimtrace.xz 0
+elacc_0.25 prof 256 1 16 srrip self 0.25 437.leslie3d-273B.champsimtrace.xz 0
+self prof 256 1 16 srrip self - 437.leslie3d-273B.champsimtrace.xz 300000000
+cross prof 256 1 16 srrip w0 - 437.leslie3d-273B.champsimtrace.xz 300000000

@@ -1,0 +1,4 @@
+PREFETCH_FETCHES 0 (issued prefetches whose target was not resident), of which IN_FLIGHT 0
+policy=srrip sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=633941
+LOOKUPS 578615 HITS 0 ISSUED 0 USEFUL 0 BYPASSES 0
+BASE_MISSES 578598 COVERAGE 0.000% USEFUL_PER_HIT 0.000% ENTRIES_LOGGED 582638 ENTRIES_HIT 0 ENTRIES_USEFUL 0

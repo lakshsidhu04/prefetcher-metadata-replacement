@@ -1,0 +1,85 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Skip Instructions: 0
+Warmup Instructions: 1000000
+Simulation Instructions: 2000000
+Number of CPUs: 1
+LLC sets: 2048
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/605.mcf_s-1644B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+LLC Triangel-style temporal prefetcher: 256 sets, 16 ways, SRRIP metadata replacement [Triangel filter: reuse/pattern conf, history sampler 1024 entries 8-way, insert prob 0.25]
+DBG events 20000 first 19709 log2dist: 12:6 13:239 14:46
+
+Warmup complete CPU 0 instructions: 1000001 cycles: 713382 (Simulation time: 0 hr 0 min 4 sec) 
+
+DBG events 40000 first 37603 log2dist: 12:12 13:781 14:1462 15:142
+DBG events 60000 first 54400 log2dist: 12:23 13:1195 14:2848 15:1534
+DBG events 80000 first 70520 log2dist: 12:33 13:1944 14:4264 15:3036 16:203
+Finished CPU 0 instructions: 2000000 cycles: 13497199 cumulative IPC: 0.148179 (Simulation time: 0 hr 0 min 19 sec) 
+
+ChampSim completed all CPUs
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 0.148179 instructions: 2000000 cycles: 13497199
+L1D TOTAL     ACCESS:     997082  HIT:     817289  MISS:     179793
+L1D LOAD      ACCESS:     603215  HIT:     510792  MISS:      92423
+L1D RFO       ACCESS:     393867  HIT:     306497  MISS:      87370
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 258.754 cycles
+L1I TOTAL     ACCESS:     390895  HIT:     390895  MISS:          0
+L1I LOAD      ACCESS:     390895  HIT:     390895  MISS:          0
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: nan cycles
+L2C TOTAL     ACCESS:     359584  HIT:     193115  MISS:     166469
+L2C LOAD      ACCESS:      92421  HIT:      13268  MISS:      79153
+L2C RFO       ACCESS:      87370  HIT:         79  MISS:      87291
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     179793  HIT:     179768  MISS:         25
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 255.604 cycles
+LLC TOTAL     ACCESS:     334828  HIT:     186367  MISS:     148461
+LLC LOAD      ACCESS:      79152  HIT:      16606  MISS:      62546
+LLC RFO       ACCESS:      87291  HIT:       2107  MISS:      85184
+LLC PREFETCH  ACCESS:       1936  HIT:       1332  MISS:        604
+LLC WRITEBACK ACCESS:     166449  HIT:     166322  MISS:        127
+LLC PREFETCH  REQUESTED:       1945  ISSUED:       1945  USEFUL:        241  USELESS:        329
+LLC AVERAGE MISS LATENCY: 239.329 cycles
+Major fault: 0 Minor fault: 48947
+LLC Triangel metadata utility
+  METADATA_LOOKUPS: 79153  METADATA_HITS: 1945  HIT_RATE: 2.45727%
+  PREFETCHES_ISSUED: 1945  USEFUL_PREFETCHES: 241  ORPHANED_HITS: 0  UTILITY_PER_METADATA_HIT: 12.3907%
+  METADATA_BYPASSES: 0
+  PREFETCH_REDUNDANT: 1332  PREFETCH_WASTED_EVICT: 329
+  HIT_UTILITY_GAP: -9.93348 percentage_points
+  FILTER_TRAIN_EVENTS: 62545  FILTER_REUSE_BLOCKED: 62537  FILTER_PATTERN_SUPPRESSED: 0  SAMPLER_HITS: 0  SAMPLER_INSERTS: 15561  SAMPLER_UNREUSED_EVICTIONS: 15561  END_PCS_REUSE_OK: 6/12  END_PCS_PATTERN_OK: 12/12
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:       7036  ROW_BUFFER_MISS:     141278
+ DBUS_CONGESTED:     148514
+ WQ ROW_BUFFER_HIT:      35313  ROW_BUFFER_MISS:     112758  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 6
+
+CPU 0 Branch Prediction Accuracy: 95.4462% MPKI: 5.665 Average ROB Occupancy at Mispredict: 104.78
+
+Branch types
+NOT_BRANCH: 1751198 87.5599%
+BRANCH_DIRECT_JUMP: 30369 1.51845%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 131060 6.553%
+BRANCH_DIRECT_CALL: 43686 2.1843%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 43687 2.18435%
+BRANCH_OTHER: 0 0%
+

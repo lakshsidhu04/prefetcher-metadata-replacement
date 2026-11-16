@@ -1,0 +1,5 @@
+EMITTED future for 15933 triggers to /Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/437.leslie3d-273B.skip0.bin
+PREFETCH_FETCHES 13232 (issued prefetches whose target was not resident), of which IN_FLIGHT 0
+policy=oracle sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=555115
+LOOKUPS 463513 HITS 8930 ISSUED 13235 USEFUL 4815 BYPASSES 453311
+BASE_MISSES 463506 COVERAGE 1.039% USEFUL_PER_HIT 53.919% ENTRIES_LOGGED 5361 ENTRIES_HIT 4621 ENTRIES_USEFUL 3362

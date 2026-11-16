@@ -1,0 +1,361 @@
+
+*** ChampSim Multicore Out-of-Order Simulator ***
+
+Skip Instructions: 0
+Warmup Instructions: 10000000
+Simulation Instructions: 50000000
+Number of CPUs: 4
+LLC sets: 8192
+LLC ways: 16
+Off-chip DRAM Size: 4096 MB Channels: 1 Width: 64-bit Data Rate: 3200 MT/s
+
+CPU 0 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/482.sphinx3-1522B.champsimtrace.xz
+CPU 1 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/450.soplex-92B.champsimtrace.xz
+CPU 2 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/605.mcf_s-1644B.champsimtrace.xz
+CPU 3 runs /Users/lakshsidhu/ACA/Champsim/dpc3_traces/620.omnetpp_s-874B.champsimtrace.xz
+CPU 0 Bimodal branch predictor
+CPU 1 Bimodal branch predictor
+CPU 2 Bimodal branch predictor
+CPU 3 Bimodal branch predictor
+LLC Triangel-style temporal prefetcher: 1024 sets, 16 ways, ODMR outcome-driven metadata replacement
+Heartbeat CPU 0 instructions: 10000000 cycles: 3427123 heartbeat IPC: 2.9179 cumulative IPC: 2.9179 (Simulation time: 0 hr 4 min 1 sec) 
+Heartbeat CPU 1 instructions: 10000000 cycles: 3679263 heartbeat IPC: 2.71794 cumulative IPC: 2.71794 (Simulation time: 0 hr 4 min 16 sec) 
+Heartbeat CPU 3 instructions: 10000001 cycles: 5585666 heartbeat IPC: 1.7903 cumulative IPC: 1.7903 (Simulation time: 0 hr 5 min 53 sec) 
+Heartbeat CPU 0 instructions: 20000000 cycles: 6953791 heartbeat IPC: 2.83554 cumulative IPC: 1.43806 (Simulation time: 0 hr 6 min 53 sec) 
+Heartbeat CPU 2 instructions: 10000003 cycles: 7127225 heartbeat IPC: 1.40307 cumulative IPC: 1.40307 (Simulation time: 0 hr 7 min 3 sec) 
+
+Warmup complete CPU 0 instructions: 20491920 cycles: 7127225 (Simulation time: 0 hr 7 min 3 sec) 
+Warmup complete CPU 1 instructions: 16918664 cycles: 7127225 (Simulation time: 0 hr 7 min 3 sec) 
+Warmup complete CPU 2 instructions: 10000003 cycles: 7127225 (Simulation time: 0 hr 7 min 3 sec) 
+Warmup complete CPU 3 instructions: 12355982 cycles: 7127224 (Simulation time: 0 hr 7 min 3 sec) 
+
+Heartbeat CPU 1 instructions: 20000002 cycles: 26162314 heartbeat IPC: 0.44478 cumulative IPC: 0.161877 (Simulation time: 0 hr 9 min 56 sec) 
+Heartbeat CPU 0 instructions: 30000000 cycles: 38548880 heartbeat IPC: 0.316505 cumulative IPC: 0.302596 (Simulation time: 0 hr 11 min 28 sec) 
+Heartbeat CPU 3 instructions: 20000000 cycles: 44146144 heartbeat IPC: 0.259333 cumulative IPC: 0.206489 (Simulation time: 0 hr 12 min 5 sec) 
+Heartbeat CPU 0 instructions: 40000001 cycles: 71040406 heartbeat IPC: 0.307773 cumulative IPC: 0.305228 (Simulation time: 0 hr 15 min 52 sec) 
+Heartbeat CPU 1 instructions: 30000003 cycles: 79860771 heartbeat IPC: 0.186225 cumulative IPC: 0.179853 (Simulation time: 0 hr 17 min 0 sec) 
+Heartbeat CPU 3 instructions: 30000002 cycles: 91550245 heartbeat IPC: 0.210952 cumulative IPC: 0.208995 (Simulation time: 0 hr 18 min 32 sec) 
+Heartbeat CPU 2 instructions: 20000001 cycles: 96070723 heartbeat IPC: 0.112431 cumulative IPC: 0.112431 (Simulation time: 0 hr 19 min 2 sec) 
+Heartbeat CPU 0 instructions: 50000000 cycles: 101151294 heartbeat IPC: 0.332106 cumulative IPC: 0.313835 (Simulation time: 0 hr 19 min 47 sec) 
+Heartbeat CPU 1 instructions: 40000002 cycles: 130770505 heartbeat IPC: 0.196426 cumulative IPC: 0.186677 (Simulation time: 0 hr 24 min 39 sec) 
+Heartbeat CPU 0 instructions: 60000002 cycles: 132428449 heartbeat IPC: 0.319722 cumulative IPC: 0.315305 (Simulation time: 0 hr 24 min 52 sec) 
+Heartbeat CPU 3 instructions: 40000000 cycles: 139479590 heartbeat IPC: 0.20864 cumulative IPC: 0.208867 (Simulation time: 0 hr 25 min 42 sec) 
+Heartbeat CPU 0 instructions: 70000001 cycles: 160686781 heartbeat IPC: 0.353878 cumulative IPC: 0.322403 (Simulation time: 0 hr 31 min 31 sec) 
+Finished CPU 0 instructions: 50000002 cycles: 155436371 cumulative IPC: 0.321675 (Simulation time: 0 hr 32 min 11 sec) 
+Heartbeat CPU 2 instructions: 30000000 cycles: 186853451 heartbeat IPC: 0.110153 cumulative IPC: 0.11128 (Simulation time: 0 hr 39 min 22 sec) 
+Heartbeat CPU 1 instructions: 50000003 cycles: 187177779 heartbeat IPC: 0.177282 cumulative IPC: 0.183734 (Simulation time: 0 hr 39 min 29 sec) 
+Heartbeat CPU 3 instructions: 50000000 cycles: 187436100 heartbeat IPC: 0.208522 cumulative IPC: 0.208775 (Simulation time: 0 hr 39 min 36 sec) 
+Heartbeat CPU 0 instructions: 80000002 cycles: 191744421 heartbeat IPC: 0.321982 cumulative IPC: 0.322332 (Simulation time: 0 hr 40 min 41 sec) 
+Heartbeat CPU 0 instructions: 90000001 cycles: 222563334 heartbeat IPC: 0.324476 cumulative IPC: 0.322639 (Simulation time: 0 hr 44 min 49 sec) 
+Heartbeat CPU 3 instructions: 60000001 cycles: 236262217 heartbeat IPC: 0.204808 cumulative IPC: 0.20793 (Simulation time: 0 hr 46 min 16 sec) 
+Heartbeat CPU 1 instructions: 60000000 cycles: 239192455 heartbeat IPC: 0.192253 cumulative IPC: 0.185643 (Simulation time: 0 hr 46 min 40 sec) 
+Finished CPU 3 instructions: 50000003 cycles: 240135926 cumulative IPC: 0.208215 (Simulation time: 0 hr 47 min 51 sec) 
+Heartbeat CPU 0 instructions: 100000001 cycles: 252580632 heartbeat IPC: 0.333141 cumulative IPC: 0.323923 (Simulation time: 0 hr 48 min 26 sec) 
+Heartbeat CPU 2 instructions: 40000000 cycles: 278067016 heartbeat IPC: 0.109633 cumulative IPC: 0.110726 (Simulation time: 0 hr 51 min 46 sec) 
+Heartbeat CPU 3 instructions: 70000001 cycles: 284694743 heartbeat IPC: 0.206473 cumulative IPC: 0.207676 (Simulation time: 0 hr 52 min 37 sec) 
+Heartbeat CPU 0 instructions: 110000000 cycles: 285782011 heartbeat IPC: 0.301192 cumulative IPC: 0.321215 (Simulation time: 0 hr 52 min 44 sec) 
+Finished CPU 1 instructions: 50000000 cycles: 282086140 cumulative IPC: 0.177251 (Simulation time: 0 hr 53 min 10 sec) 
+Heartbeat CPU 1 instructions: 70000001 cycles: 309486066 heartbeat IPC: 0.14226 cumulative IPC: 0.175557 (Simulation time: 0 hr 56 min 11 sec) 
+Heartbeat CPU 0 instructions: 120000003 cycles: 316578755 heartbeat IPC: 0.32471 cumulative IPC: 0.321563 (Simulation time: 0 hr 57 min 18 sec) 
+Heartbeat CPU 3 instructions: 80000002 cycles: 332591078 heartbeat IPC: 0.208784 cumulative IPC: 0.207839 (Simulation time: 1 hr 0 min 8 sec) 
+Heartbeat CPU 0 instructions: 130000000 cycles: 348341631 heartbeat IPC: 0.314833 cumulative IPC: 0.320936 (Simulation time: 1 hr 2 min 33 sec) 
+Heartbeat CPU 1 instructions: 80000000 cycles: 348691535 heartbeat IPC: 0.255066 cumulative IPC: 0.184684 (Simulation time: 1 hr 2 min 37 sec) 
+Heartbeat CPU 2 instructions: 50000000 cycles: 368935697 heartbeat IPC: 0.110049 cumulative IPC: 0.110556 (Simulation time: 1 hr 5 min 48 sec) 
+Heartbeat CPU 0 instructions: 140000001 cycles: 377860690 heartbeat IPC: 0.338764 cumulative IPC: 0.322356 (Simulation time: 1 hr 7 min 0 sec) 
+Heartbeat CPU 3 instructions: 90000001 cycles: 379282754 heartbeat IPC: 0.214171 cumulative IPC: 0.208633 (Simulation time: 1 hr 7 min 12 sec) 
+Heartbeat CPU 1 instructions: 90000001 cycles: 400560348 heartbeat IPC: 0.192794 cumulative IPC: 0.185753 (Simulation time: 1 hr 10 min 18 sec) 
+Heartbeat CPU 0 instructions: 150000001 cycles: 408797921 heartbeat IPC: 0.323235 cumulative IPC: 0.322424 (Simulation time: 1 hr 11 min 30 sec) 
+Heartbeat CPU 3 instructions: 100000000 cycles: 428144589 heartbeat IPC: 0.204659 cumulative IPC: 0.208172 (Simulation time: 1 hr 14 min 8 sec) 
+Heartbeat CPU 0 instructions: 160000000 cycles: 437918363 heartbeat IPC: 0.343401 cumulative IPC: 0.323842 (Simulation time: 1 hr 15 min 31 sec) 
+Heartbeat CPU 1 instructions: 100000001 cycles: 457395137 heartbeat IPC: 0.175949 cumulative IPC: 0.184515 (Simulation time: 1 hr 18 min 29 sec) 
+Heartbeat CPU 2 instructions: 60000001 cycles: 459154950 heartbeat IPC: 0.110841 cumulative IPC: 0.110613 (Simulation time: 1 hr 18 min 44 sec) 
+Finished CPU 2 instructions: 50000002 cycles: 452027726 cumulative IPC: 0.110613 (Simulation time: 1 hr 18 min 44 sec) 
+
+ChampSim completed all CPUs
+
+Total Simulation Statistics (not including warmup)
+
+CPU 0 cumulative IPC: 0.323773 instructions: 146354234 cycles: 452027726
+L1D TOTAL     ACCESS:   20722395  HIT:   18657414  MISS:    2064981
+L1D LOAD      ACCESS:   18659624  HIT:   16722274  MISS:    1937350
+L1D RFO       ACCESS:    2062771  HIT:    1935140  MISS:     127631
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I TOTAL     ACCESS:   27725379  HIT:   27725201  MISS:        178
+L1I LOAD      ACCESS:   27725379  HIT:   27725201  MISS:        178
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L2C TOTAL     ACCESS:    2223972  HIT:     440181  MISS:    1783791
+L2C LOAD      ACCESS:    1937519  HIT:     273117  MISS:    1664402
+L2C RFO       ACCESS:     127631  HIT:       8640  MISS:     118991
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     158822  HIT:     158424  MISS:        398
+LLC TOTAL     ACCESS:    2203663  HIT:     487206  MISS:    1716457
+LLC LOAD      ACCESS:    1664402  HIT:     324395  MISS:    1340007
+LLC RFO       ACCESS:     118991  HIT:      16192  MISS:     102799
+LLC PREFETCH  ACCESS:     273924  HIT:       4626  MISS:     269298
+LLC WRITEBACK ACCESS:     146346  HIT:     141993  MISS:       4353
+
+CPU 1 cumulative IPC: 0.184861 instructions: 83562163 cycles: 452027726
+L1D TOTAL     ACCESS:   17220523  HIT:   14020582  MISS:    3199941
+L1D LOAD      ACCESS:   12287021  HIT:    9647999  MISS:    2639022
+L1D RFO       ACCESS:    4933502  HIT:    4372583  MISS:     560919
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I TOTAL     ACCESS:   14869361  HIT:   14868723  MISS:        638
+L1I LOAD      ACCESS:   14869361  HIT:   14868723  MISS:        638
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L2C TOTAL     ACCESS:    4571715  HIT:    2059853  MISS:    2511862
+L2C LOAD      ACCESS:    2639535  HIT:     619070  MISS:    2020465
+L2C RFO       ACCESS:     560894  HIT:      70011  MISS:     490883
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:    1371286  HIT:    1370772  MISS:        514
+LLC TOTAL     ACCESS:    3548619  HIT:    1588961  MISS:    1959658
+LLC LOAD      ACCESS:    2020459  HIT:     488163  MISS:    1532296
+LLC RFO       ACCESS:     490883  HIT:      86539  MISS:     404344
+LLC PREFETCH  ACCESS:      27246  HIT:      12038  MISS:      15208
+LLC WRITEBACK ACCESS:    1010031  HIT:    1002221  MISS:       7810
+
+CPU 2 cumulative IPC: 0.110613 instructions: 50000002 cycles: 452027726
+L1D TOTAL     ACCESS:   25142196  HIT:   20647059  MISS:    4495137
+L1D LOAD      ACCESS:   15277595  HIT:   12968857  MISS:    2308738
+L1D RFO       ACCESS:    9864601  HIT:    7678202  MISS:    2186399
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I TOTAL     ACCESS:    9304550  HIT:    9304550  MISS:          0
+L1I LOAD      ACCESS:    9304550  HIT:    9304550  MISS:          0
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L2C TOTAL     ACCESS:    8990223  HIT:    4842268  MISS:    4147955
+L2C LOAD      ACCESS:    2308687  HIT:     344558  MISS:    1964129
+L2C RFO       ACCESS:    2186399  HIT:       3644  MISS:    2182755
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:    4495137  HIT:    4494066  MISS:       1071
+LLC TOTAL     ACCESS:    8298390  HIT:    4788697  MISS:    3509693
+LLC LOAD      ACCESS:    1964103  HIT:     615993  MISS:    1348110
+LLC RFO       ACCESS:    2182755  HIT:      22155  MISS:    2160600
+LLC PREFETCH  ACCESS:       4427  HIT:       4142  MISS:        285
+LLC WRITEBACK ACCESS:    4147105  HIT:    4146407  MISS:        698
+
+CPU 3 cumulative IPC: 0.207922 instructions: 93986354 cycles: 452027727
+L1D TOTAL     ACCESS:   39332100  HIT:   37615969  MISS:    1716131
+L1D LOAD      ACCESS:   22722806  HIT:   21230933  MISS:    1491873
+L1D RFO       ACCESS:   16609294  HIT:   16385036  MISS:     224258
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I TOTAL     ACCESS:   16737999  HIT:   16702499  MISS:      35500
+L1I LOAD      ACCESS:   16737999  HIT:   16702499  MISS:      35500
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L2C TOTAL     ACCESS:    2603903  HIT:    1449277  MISS:    1154626
+L2C LOAD      ACCESS:    1527348  HIT:     526186  MISS:    1001162
+L2C RFO       ACCESS:     224255  HIT:      71808  MISS:     152447
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     852300  HIT:     851283  MISS:       1017
+LLC TOTAL     ACCESS:    1735360  HIT:     698484  MISS:    1036876
+LLC LOAD      ACCESS:    1001162  HIT:     136140  MISS:     865022
+LLC RFO       ACCESS:     152447  HIT:      34989  MISS:     117458
+LLC PREFETCH  ACCESS:       5383  HIT:       3564  MISS:       1819
+LLC WRITEBACK ACCESS:     576368  HIT:     523791  MISS:      52577
+LLC Triangel metadata utility
+  METADATA_LOOKUPS: 4594735  METADATA_HITS: 138174  HIT_RATE: 3.00722%
+  PREFETCHES_ISSUED: 138174  USEFUL_PREFETCHES: 104030  ORPHANED_HITS: 54  UTILITY_PER_METADATA_HIT: 75.2891%
+  METADATA_BYPASSES: 0
+  PREFETCH_REDUNDANT: 17437  PREFETCH_WASTED_EVICT: 3550
+  HIT_UTILITY_GAP: -72.2819 percentage_points
+  CORE 0 METADATA_LOOKUPS: 676111 METADATA_HITS: 102361 PREFETCHES_ISSUED: 102361 USEFUL_PREFETCHES: 88426 BYPASSES: 0 REDUNDANT: 1933 WASTED: 607
+  CORE 1 METADATA_LOOKUPS: 1393094 METADATA_HITS: 27740 PREFETCHES_ISSUED: 27740 USEFUL_PREFETCHES: 14727 BYPASSES: 0 REDUNDANT: 9171 WASTED: 891
+  CORE 2 METADATA_LOOKUPS: 1964103 METADATA_HITS: 4436 PREFETCHES_ISSUED: 4436 USEFUL_PREFETCHES: 169 BYPASSES: 0 REDUNDANT: 4142 WASTED: 1640
+  CORE 3 METADATA_LOOKUPS: 561427 METADATA_HITS: 3637 PREFETCHES_ISSUED: 3637 USEFUL_PREFETCHES: 708 BYPASSES: 0 REDUNDANT: 2191 WASTED: 412
+  ODMR_OUTCOMES: useful_promotions 301039 redundant_demotions 40240 wasted 4524 confidence_decays 18327
+
+Region of Interest Statistics
+
+CPU 0 cumulative IPC: 0.321675 instructions: 50000002 cycles: 155436371
+L1D TOTAL     ACCESS:    7111125  HIT:    6408739  MISS:     702386
+L1D LOAD      ACCESS:    6377806  HIT:    5723585  MISS:     654221
+L1D RFO       ACCESS:     733319  HIT:     685154  MISS:      48165
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 1030.21 cycles
+L1I TOTAL     ACCESS:    9199169  HIT:    9199103  MISS:         66
+L1I LOAD      ACCESS:    9199169  HIT:    9199103  MISS:         66
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: 1261.26 cycles
+L2C TOTAL     ACCESS:     759303  HIT:     148862  MISS:     610441
+L2C LOAD      ACCESS:     654283  HIT:      88865  MISS:     565418
+L2C RFO       ACCESS:      48165  HIT:       3284  MISS:      44881
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:      56855  HIT:      56713  MISS:        142
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 1132.96 cycles
+LLC TOTAL     ACCESS:     745300  HIT:     156137  MISS:     589163
+LLC LOAD      ACCESS:     565418  HIT:      96440  MISS:     468978
+LLC RFO       ACCESS:      44881  HIT:       6440  MISS:      38441
+LLC PREFETCH  ACCESS:      81860  HIT:       1767  MISS:      80093
+LLC WRITEBACK ACCESS:      53141  HIT:      51490  MISS:       1651
+LLC PREFETCH  REQUESTED:     345156  ISSUED:     345156  USEFUL:     282998  USELESS:       3878
+LLC AVERAGE MISS LATENCY: 6256.49 cycles
+Major fault: 0 Minor fault: 2332
+
+CPU 1 cumulative IPC: 0.177251 instructions: 50000000 cycles: 282086140
+L1D TOTAL     ACCESS:    9401003  HIT:    7552012  MISS:    1848991
+L1D LOAD      ACCESS:    6767637  HIT:    5226363  MISS:    1541274
+L1D RFO       ACCESS:    2633366  HIT:    2325649  MISS:     307717
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 566.009 cycles
+L1I TOTAL     ACCESS:    8779405  HIT:    8779233  MISS:        172
+L1I LOAD      ACCESS:    8779405  HIT:    8779233  MISS:        172
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: 1692.24 cycles
+L2C TOTAL     ACCESS:    2597674  HIT:    1097525  MISS:    1500149
+L2C LOAD      ACCESS:    1541383  HIT:     324082  MISS:    1217301
+L2C RFO       ACCESS:     307716  HIT:      25204  MISS:     282512
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     748575  HIT:     748239  MISS:        336
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 663.853 cycles
+LLC TOTAL     ACCESS:    2087901  HIT:     837572  MISS:    1250329
+LLC LOAD      ACCESS:    1217297  HIT:     232327  MISS:     984970
+LLC RFO       ACCESS:     282512  HIT:      36738  MISS:     245774
+LLC PREFETCH  ACCESS:      21434  HIT:       7345  MISS:      14089
+LLC WRITEBACK ACCESS:     566658  HIT:     561162  MISS:       5496
+LLC PREFETCH  REQUESTED:     345156  ISSUED:     345156  USEFUL:     282998  USELESS:       3878
+LLC AVERAGE MISS LATENCY: 2948.1 cycles
+Major fault: 0 Minor fault: 12304
+
+CPU 2 cumulative IPC: 0.110613 instructions: 50000002 cycles: 452027726
+L1D TOTAL     ACCESS:   25142196  HIT:   20647059  MISS:    4495137
+L1D LOAD      ACCESS:   15277595  HIT:   12968857  MISS:    2308738
+L1D RFO       ACCESS:    9864601  HIT:    7678202  MISS:    2186399
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 406.432 cycles
+L1I TOTAL     ACCESS:    9304550  HIT:    9304550  MISS:          0
+L1I LOAD      ACCESS:    9304550  HIT:    9304550  MISS:          0
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: nan cycles
+L2C TOTAL     ACCESS:    8990223  HIT:    4842268  MISS:    4147955
+L2C LOAD      ACCESS:    2308687  HIT:     344558  MISS:    1964129
+L2C RFO       ACCESS:    2186399  HIT:       3644  MISS:    2182755
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:    4495137  HIT:    4494066  MISS:       1071
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 417.213 cycles
+LLC TOTAL     ACCESS:    8298390  HIT:    4788697  MISS:    3509693
+LLC LOAD      ACCESS:    1964103  HIT:     615993  MISS:    1348110
+LLC RFO       ACCESS:    2182755  HIT:      22155  MISS:    2160600
+LLC PREFETCH  ACCESS:       4427  HIT:       4142  MISS:        285
+LLC WRITEBACK ACCESS:    4147105  HIT:    4146407  MISS:        698
+LLC PREFETCH  REQUESTED:     345156  ISSUED:     345156  USEFUL:     282998  USELESS:       3878
+LLC AVERAGE MISS LATENCY: 1050.26 cycles
+Major fault: 0 Minor fault: 223664
+
+CPU 3 cumulative IPC: 0.208215 instructions: 50000003 cycles: 240135926
+L1D TOTAL     ACCESS:   20939989  HIT:   20021524  MISS:     918465
+L1D LOAD      ACCESS:   12097455  HIT:   11299833  MISS:     797622
+L1D RFO       ACCESS:    8842534  HIT:    8721691  MISS:     120843
+L1D PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1D WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1D PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1D AVERAGE MISS LATENCY: 553.27 cycles
+L1I TOTAL     ACCESS:    8908869  HIT:    8890519  MISS:      18350
+L1I LOAD      ACCESS:    8908869  HIT:    8890519  MISS:      18350
+L1I RFO       ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L1I WRITEBACK ACCESS:          0  HIT:          0  MISS:          0
+L1I PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L1I AVERAGE MISS LATENCY: 104.666 cycles
+L2C TOTAL     ACCESS:    1392640  HIT:     771566  MISS:     621074
+L2C LOAD      ACCESS:     815960  HIT:     278394  MISS:     537566
+L2C RFO       ACCESS:     120842  HIT:      37890  MISS:      82952
+L2C PREFETCH  ACCESS:          0  HIT:          0  MISS:          0
+L2C WRITEBACK ACCESS:     455838  HIT:     455282  MISS:        556
+L2C PREFETCH  REQUESTED:          0  ISSUED:          0  USEFUL:          0  USELESS:          0
+L2C AVERAGE MISS LATENCY: 765.886 cycles
+LLC TOTAL     ACCESS:     934287  HIT:     380323  MISS:     553964
+LLC LOAD      ACCESS:     537566  HIT:      74377  MISS:     463189
+LLC RFO       ACCESS:      82952  HIT:      20212  MISS:      62740
+LLC PREFETCH  ACCESS:       3334  HIT:       2101  MISS:       1233
+LLC WRITEBACK ACCESS:     310435  HIT:     283633  MISS:      26802
+LLC PREFETCH  REQUESTED:     345156  ISSUED:     345156  USEFUL:     282998  USELESS:       3878
+LLC AVERAGE MISS LATENCY: 6654.02 cycles
+Major fault: 0 Minor fault: 46234
+
+DRAM Statistics
+ CHANNEL 0
+ RQ ROW_BUFFER_HIT:     620826  ROW_BUFFER_MISS:    7535895
+ DBUS_CONGESTED:    6847223
+ WQ ROW_BUFFER_HIT:     258780  ROW_BUFFER_MISS:    4581447  FULL:          0
+
+ AVG_CONGESTED_CYCLE: 6
+
+CPU 0 Branch Prediction Accuracy: 95.9447% MPKI: 3.3916 Average ROB Occupancy at Mispredict: 194.915
+
+Branch types
+NOT_BRANCH: 133236385 91.0369%
+BRANCH_DIRECT_JUMP: 268514 0.183469%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 12444580 8.50305%
+BRANCH_DIRECT_CALL: 202292 0.138221%
+BRANCH_INDIRECT_CALL: 25 1.70818e-05%
+BRANCH_RETURN: 202315 0.138237%
+BRANCH_OTHER: 0 0%
+
+
+CPU 1 Branch Prediction Accuracy: 92.9489% MPKI: 12.5479 Average ROB Occupancy at Mispredict: 33.9365
+
+Branch types
+NOT_BRANCH: 67460627 80.7311%
+BRANCH_DIRECT_JUMP: 314682 0.376584%
+BRANCH_INDIRECT: 25 2.99178e-05%
+BRANCH_CONDITIONAL: 15400634 18.4302%
+BRANCH_DIRECT_CALL: 192958 0.230916%
+BRANCH_INDIRECT_CALL: 140 0.00016754%
+BRANCH_RETURN: 193100 0.231085%
+BRANCH_OTHER: 0 0%
+
+
+CPU 2 Branch Prediction Accuracy: 94.7877% MPKI: 6.47792 Average ROB Occupancy at Mispredict: 98.7917
+
+Branch types
+NOT_BRANCH: 43785597 87.5712%
+BRANCH_DIRECT_JUMP: 748070 1.49614%
+BRANCH_INDIRECT: 0 0%
+BRANCH_CONDITIONAL: 3279583 6.55917%
+BRANCH_DIRECT_CALL: 1093195 2.18639%
+BRANCH_INDIRECT_CALL: 0 0%
+BRANCH_RETURN: 1093194 2.18639%
+BRANCH_OTHER: 0 0%
+
+
+CPU 3 Branch Prediction Accuracy: 95.8107% MPKI: 8.50382 Average ROB Occupancy at Mispredict: 80.0751
+
+Branch types
+NOT_BRANCH: 74430380 79.1928%
+BRANCH_DIRECT_JUMP: 1069968 1.13843%
+BRANCH_INDIRECT: 315840 0.336049%
+BRANCH_CONDITIONAL: 12591760 13.3974%
+BRANCH_DIRECT_CALL: 1665185 1.77173%
+BRANCH_INDIRECT_CALL: 1124157 1.19609%
+BRANCH_RETURN: 2789345 2.96782%
+BRANCH_OTHER: 0 0%
+

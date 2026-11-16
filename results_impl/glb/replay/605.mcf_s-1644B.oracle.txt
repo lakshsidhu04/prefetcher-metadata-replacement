@@ -1,0 +1,5 @@
+EMITTED future for 8511 triggers to /Users/lakshsidhu/ACA/Champsim/results_impl/glb/future/605.mcf_s-1644B.skip0.bin
+PREFETCH_FETCHES 928111 (issued prefetches whose target was not resident), of which IN_FLIGHT 232
+policy=oracle sets=256 ways=16 entries=4096 llc_ways=16 same_page=0 lead=200 events=4770849
+LOOKUPS 4032860 HITS 982181 ISSUED 1925144 USEFUL 45142 BYPASSES 2674390
+BASE_MISSES 3019531 COVERAGE 1.495% USEFUL_PER_HIT 4.596% ENTRIES_LOGGED 23007 ENTRIES_HIT 17784 ENTRIES_USEFUL 13869
